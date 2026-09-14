@@ -9,6 +9,7 @@ import { useArcIdentity } from "@/hooks/useArcIdentity";
 import type { Attestation, IdentityRecord, InteractionType } from "@/lib/types";
 import { fetchJsonWithTimeout } from "@/lib/timeouts";
 import { shortenAddress } from "@/lib/wallet";
+import { signChallengeWithConnectedWallet } from "@/lib/wallet-challenge-client";
 
 const interactionTypes: { value: InteractionType; label: string; description: string }[] = [
   { value: "payment", label: "Payment", description: "Direct transfer" },
@@ -35,7 +36,7 @@ type AttestationRow = {
   created_at: string;
 };
 
-type SubmitStatus = "idle" | "verifying" | "creating" | "success" | "duplicate" | "error";
+type SubmitStatus = "idle" | "signing" | "verifying" | "creating" | "success" | "duplicate" | "error";
 
 function isInteractionType(value: string): value is InteractionType {
   return interactionTypes.some((item) => item.value === value);
@@ -473,12 +474,33 @@ export default function AttestationsPage() {
       return;
     }
     setSubmitting(true);
-    setSubmitStatus("verifying");
+    setSubmitStatus("signing");
     setSubmitError("");
-    setSubmitSuccess("Verifying transaction on Arc RPC...");
+    setSubmitSuccess("Waiting for signature...");
     const submittedTxHash = txHash.trim().toLowerCase();
-    let finalStatus: SubmitStatus = "verifying";
     console.log("[arc-identity] attestation_submit_started", { wallet, toWallet, txHash: submittedTxHash, interactionType });
+    /* Server-issued single-use challenge, signed before any timers start:
+       wallet prompts have no deadline, so the 30s fetch timeout must not
+       begin until the user has signed. */
+    let signature = "";
+    let signatureMessage = "";
+    try {
+      const signed = await signChallengeWithConnectedWallet(wallet, "attestation-submit");
+      signature = signed.signature;
+      signatureMessage = signed.signatureMessage;
+    } catch (error) {
+      const code = (error as { code?: unknown } | null)?.code;
+      const cancelled = code === 4001 || /rejected|denied|declined/i.test(error instanceof Error ? error.message : "");
+      setSubmitting(false);
+      setSubmitStatus("idle");
+      setSubmitSuccess("");
+      setSubmitError(cancelled ? "" : friendlyError(error, "Could not get a wallet signature. Retry."));
+      console.log("[arc-identity] attestation_submit_final_state", { wallet, toWallet, txHash: submittedTxHash, status: cancelled ? "cancelled" : "signature_error" });
+      return;
+    }
+    setSubmitStatus("verifying");
+    setSubmitSuccess("Verifying transaction on Arc RPC...");
+    let finalStatus: SubmitStatus = "verifying";
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 30000);
     try {
@@ -491,7 +513,7 @@ export default function AttestationsPage() {
       const response = await fetch("/api/attestations/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fromWallet: wallet, toWallet, txHash: submittedTxHash, interactionType }),
+        body: JSON.stringify({ fromWallet: wallet, toWallet, txHash: submittedTxHash, interactionType, signature, signatureMessage }),
         signal: controller.signal
       });
       const data = await response.json();
@@ -575,7 +597,7 @@ export default function AttestationsPage() {
 
   const formDisabledReason = attestationFormError();
   const formReady = Boolean(selectedCounterparty && isInteractionType(interactionType) && looksLikeTxHash(txHash) && normalizeWallet(wallet) !== normalizeWallet(selectedCounterparty.profile.walletAddress));
-  const verifyButtonLabel = submitting ? (submitStatus === "creating" ? "Creating attestation..." : "Verifying transaction...") : submitSuccess ? "Attestation verified" : formReady ? "Verify transaction attestation" : "Complete all fields";
+  const verifyButtonLabel = submitting ? (submitStatus === "signing" ? "Waiting for signature..." : submitStatus === "creating" ? "Creating attestation..." : "Verifying transaction...") : submitSuccess ? "Attestation verified" : formReady ? "Verify transaction attestation" : "Complete all fields";
   const stepStates = [
     { number: "01", title: "Counterparty", detail: selectedCounterparty ? `${selectedCounterparty.profile.username ?? shortenAddress(selectedCounterparty.profile.walletAddress)} selected` : "Select an identity", done: Boolean(selectedCounterparty) },
     { number: "02", title: "Context", detail: interactionType ? interactionLabel(interactionType) : "Choose context", done: isInteractionType(interactionType) },
@@ -755,7 +777,7 @@ export default function AttestationsPage() {
                           {expanded ? "Hide details" : "View details"}
                           <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true" className={`transition-transform ${expanded ? "rotate-180" : ""}`}><path d="M1.5 3.5L5 7L8.5 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="square" /></svg>
                         </button>
-                        <TxLink txHash={item.txHash} />
+                        <TxLink txHash={item.txHash} chainId={item.chainId} />
                       </div>
                     </div>
                     {expanded ? (

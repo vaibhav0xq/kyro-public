@@ -1,22 +1,48 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArcShell } from "@/components/ArcShell";
-import { DevelopersPageClient } from "@/components/DevelopersPageClient";
 import { DECISION_MODEL_VERSION } from "@/lib/decision-engine";
+import { ARC_CONSOLE_URL, ARC_SUPPORT_EMAIL } from "@/lib/links";
+import { ANONYMOUS_LIMITS } from "@/lib/portal-plans";
+import { ARC_SCORE_MODEL_VERSION } from "@/lib/score-contract";
+
+/* Public developer landing page. Anonymous-first: the quickstart needs no
+   account, no key and no wallet. Key issuance is by review during the
+   testnet beta, so the access section points at email, the one request path
+   that is actually open today. There is no wallet-gated tooling on this page
+   anymore; signed-in key management lives on the portal host. */
 
 export const metadata: Metadata = {
   title: "Kyro Developer API",
   description:
-    "Decision API. Pre-transaction decisions powered by wallet intelligence and reputation evidence. Allow / caution / block verdicts, USDC limits, reason codes and receipts."
+    "Decision API. Pre-transaction decisions powered by wallet intelligence and reputation evidence. Allow / caution / block verdicts, USDC limits, reason codes and receipts.",
+  alternates: { canonical: "/developers" }
 };
 
 const DOCS_BASE = "https://docs.thekyro.co";
+const DEVKIT_REPO = "https://github.com/vaibhav0xq/kyro-devkit";
+const SDK_NPM = "https://www.npmjs.com/package/@kyrodev/sdk";
+
+const ACCESS_BODY = [
+  "Plan: Developer",
+  "Name:",
+  "Work email:",
+  "Company/project:",
+  "Website:",
+  "Expected monthly wallet checks:",
+  "Use case:",
+  "Wallet/account, if any:",
+  "Message:"
+].join("\n");
+
+const accessMailto = `mailto:${ARC_SUPPORT_EMAIL}?subject=${encodeURIComponent("[Access request] Developer")}&body=${encodeURIComponent(ACCESS_BODY)}`;
 
 const coreEndpoints: {
   method: "GET" | "POST";
   path: string;
   purpose: string;
   docs: string;
+  keyed?: boolean;
 }[] = [
   {
     method: "GET",
@@ -71,10 +97,27 @@ const coreEndpoints: {
     path: "/api/v1/intake/:wallet",
     purpose: "Start indexing a wallet Kyro has not seen yet. No signature from the owner is needed.",
     docs: `${DOCS_BASE}/api-reference/intakeWallet`
+  },
+  {
+    method: "POST",
+    path: "/api/v1/interaction-graph/:wallet/refresh",
+    purpose: "Re-index the observed counterparty graph on demand. The one operation that needs an API key.",
+    docs: `${DOCS_BASE}/api-reference/refreshInteractionGraph`,
+    keyed: true
   }
 ];
 
-const quickstartCurl = `curl https://www.thekyro.co/api/v1/decision/0x1234567890abcdef1234567890abcdef12345678`;
+const quickstartCurl = `curl "https://www.thekyro.co/api/v1/decision/0x1234567890abcdef1234567890abcdef12345678?useCase=payment"`;
+
+const quickstartBatchCurl = `curl -X POST https://www.thekyro.co/api/v1/decision/batch \\
+  -H "Content-Type: application/json" \\
+  -d '{ "inputs": ["0x1234567890abcdef1234567890abcdef12345678", "alice.kyro"], "useCase": "payment" }'`;
+
+const quickstartSdk = `import { Kyro } from "@kyrodev/sdk";
+
+const kyro = new Kyro(); // no key: anonymous budget
+const decision = await kyro.decisions.check("0x1234567890abcdef1234567890abcdef12345678", { useCase: "payment" });
+console.log(decision.decision, decision.recommendedLimit?.amountUsdc ?? null);`;
 
 const thCls = "border-b-2 border-ink pb-2.5 pr-4 text-left font-mono text-[0.6rem] font-medium uppercase tracking-[0.14em] text-quiet";
 const tdCls = "border-b border-linec py-3.5 pr-4 align-top";
@@ -168,8 +211,8 @@ export default function DevelopersPage() {
           <div className="mt-8 grid grid-cols-2 gap-px border border-linec bg-linec lg:grid-cols-4">
             {[
               ["Base URL", "www.thekyro.co"],
-              ["Surface", "8 core endpoints"],
-              ["Score model", "identity_score_v1"],
+              ["Surface", "9 public + 1 keyed"],
+              ["Score model", ARC_SCORE_MODEL_VERSION],
               ["Decision model", DECISION_MODEL_VERSION]
             ].map(([label, value]) => (
               <div key={label} className="bg-bone px-4 py-3.5">
@@ -189,6 +232,14 @@ export default function DevelopersPage() {
             </a>
             <a href="/kyro-openapi.yaml" className="border border-linec bg-bone px-4 py-2.5 text-sm font-bold text-ink transition hover:border-ink">
               OpenAPI 3.1.0 spec
+            </a>
+            <a
+              href={DEVKIT_REPO}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="border border-linec bg-bone px-4 py-2.5 text-sm font-bold text-ink transition hover:border-ink"
+            >
+              SDK and examples on GitHub <span aria-hidden="true">↗</span>
             </a>
             <a href="/docs/Kyro-OpenAPI-Spec.pdf" className="border border-linec bg-bone px-4 py-2.5 text-sm font-bold text-ink transition hover:border-ink">
               PDF summary
@@ -227,8 +278,9 @@ export default function DevelopersPage() {
                 </thead>
                 <tbody>
                   {[
-                    ["One envelope", "{ ok, version, data } on success, { ok, version, error } on failure. On every endpoint."],
-                    ["Anonymous by default", "Every endpoint works without a key. A key raises the rate budget."],
+                    ["One envelope", "{ ok, version, data } on success, { ok, version, error } on failure. On every operation."],
+                    ["Anonymous by default", `Nine public operations work without a key at ${ANONYMOUS_LIMITS.unitsPerMinute} units per minute per IP. A key raises the rate budget and unlocks the one keyed operation, the interaction-graph refresh.`],
+                    ["Advisory, non-custodial", "Kyro reads public chain data and returns a verdict. It never holds keys or funds and never moves anything. Live on Arc testnet today."],
                     ["Conservative on missing evidence", "Unknown wallets get a baseline verdict. Batch rows report no_score instead of a guessed verdict."]
                   ].map(([title, body]) => (
                     <tr key={title}>
@@ -270,20 +322,32 @@ export default function DevelopersPage() {
 
           <DocSection id="quickstart" num="03" label="Quickstart" title="First call in one minute">
             <p className="max-w-[75ch]">
-              No SDK and no API key needed. Call the decision endpoint with any wallet address:
+              No account, no API key and no wallet connection. Call the decision endpoint with any wallet address:
             </p>
             <CodeBlock title="Decision" tag="curl" code={quickstartCurl} />
             <p className="mt-4 max-w-[75ch] text-sm leading-6">
               The response is a JSON envelope with the verdict, a recommended USDC limit, reason codes and the evidence
-              behind them. The step-by-step walkthrough, including unknown wallets and batch screening, is the{" "}
+              behind them. Screen a list the same way, wallets and usernames mixed:
+            </p>
+            <CodeBlock title="Batch decisions" tag="curl" code={quickstartBatchCurl} />
+            <p className="mt-4 max-w-[75ch] text-sm leading-6">
+              Prefer typed calls? The TypeScript SDK is on npm as{" "}
+              <a href={SDK_NPM} target="_blank" rel="noopener noreferrer" className={docsLinkCls}>@kyrodev/sdk</a>{" "}
+              (MIT, zero runtime dependencies), with source, examples and CI in the{" "}
+              <a href={DEVKIT_REPO} target="_blank" rel="noopener noreferrer" className={docsLinkCls}>kyro-devkit</a> repository:
+            </p>
+            <CodeBlock title="Decision" tag="typescript" code={quickstartSdk} />
+            <p className="mt-4 max-w-[75ch] text-sm leading-6">
+              The step-by-step walkthrough, including unknown wallets, receipts and batch screening, is the{" "}
               <a href={`${DOCS_BASE}/quickstart`} target="_blank" rel="noopener noreferrer" className={docsLinkCls}>quickstart guide</a>.
             </p>
           </DocSection>
 
-          <DocSection id="endpoints" num="04" label="Reference" title="The 8 core endpoints" tag="v1 · frozen contract">
+          <DocSection id="endpoints" num="04" label="Reference" title="Nine public operations plus one keyed refresh" tag="v1 · frozen contract">
             <p className="max-w-[75ch]">
               All paths are relative to <span className="font-mono text-[0.85rem] font-bold text-ink">https://www.thekyro.co</span>.
-              Every endpoint answers the same versioned JSON envelope and works anonymously.
+              Every operation answers the same versioned JSON envelope. The nine public operations work anonymously;
+              the interaction-graph refresh needs an API key.
             </p>
             <div className="mt-5 overflow-x-auto">
               <table className="w-full min-w-[680px] border-collapse">
@@ -299,7 +363,14 @@ export default function DevelopersPage() {
                   {coreEndpoints.map((ep) => (
                     <tr key={ep.path}>
                       <td className={tdCls}><MethodBadge method={ep.method} /></td>
-                      <td className={`${tdCls} break-all font-mono text-[0.8rem] font-bold text-ink`}>{ep.path}</td>
+                      <td className={`${tdCls} break-all font-mono text-[0.8rem] font-bold text-ink`}>
+                        {ep.path}
+                        {ep.keyed ? (
+                          <span className="mt-1 block font-mono text-[0.58rem] font-bold uppercase tracking-[0.14em] text-gold">
+                            Key required
+                          </span>
+                        ) : null}
+                      </td>
                       <td className={`${tdCls} pr-4 text-sm leading-6`}>{ep.purpose}</td>
                       <td className={`${tdCls} pr-0 text-sm`}>
                         <a href={ep.docs} target="_blank" rel="noopener noreferrer" className={docsLinkCls}>
@@ -312,9 +383,47 @@ export default function DevelopersPage() {
               </table>
             </div>
             <p className="mt-5 max-w-[75ch] text-sm leading-6">
-              Field-level request and response schemas for every endpoint are generated from the OpenAPI contract in the{" "}
+              Field-level request and response schemas for every operation are generated from the OpenAPI contract in the{" "}
               <a href={`${DOCS_BASE}/api-reference`} target="_blank" rel="noopener noreferrer" className={docsLinkCls}>API reference</a>, so
               they cannot drift from live behavior.
+            </p>
+          </DocSection>
+
+          <DocSection id="access" num="05" label="Access" title="Keys and limits" tag="Testnet beta">
+            <p className="max-w-[75ch]">
+              You do not need a key to build. The anonymous budget is {ANONYMOUS_LIMITS.unitsPerMinute} units per minute per
+              IP address, {ANONYMOUS_LIMITS.batchMaxRows} unique rows per batch and {ANONYMOUS_LIMITS.intakeStartsPerDay} new
+              wallet scans per day. Most reads cost 1 unit; a batch of N unique rows costs N. Over the limit answers 429 with{" "}
+              <span className="font-mono text-[0.85rem] font-bold text-ink">Retry-After</span>.
+            </p>
+            <p className="mt-4 max-w-[75ch]">
+              API keys raise that budget to a plan and unlock the interaction-graph refresh. During the testnet beta keys are
+              granted by review: send your project, expected volume and use case and the Kyro team replies with next steps.
+              Approved accounts manage their keys per organization in the{" "}
+              <a href={ARC_CONSOLE_URL} className={docsLinkCls}>Kyro Console</a>, where every key shares the
+              organization&apos;s plan budget. The Developer plan is free during testnet; Plus and Pro are activated by the
+              Kyro team on request.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <a href={accessMailto} className="border-2 border-ink bg-ink px-4 py-2.5 text-sm font-bold text-bone transition hover:bg-[#3a3e3a]">
+                Request Developer access
+              </a>
+              <Link href="/pricing" className="border border-linec bg-bone px-4 py-2.5 text-sm font-bold text-ink transition hover:border-ink">
+                Compare plan limits
+              </Link>
+              <a
+                href={`${DOCS_BASE}/authentication`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="border border-linec bg-bone px-4 py-2.5 text-sm font-bold text-ink transition hover:border-ink"
+              >
+                Authentication guide <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+            <p className="mt-5 max-w-[75ch] text-sm leading-6">
+              Kyro never asks for private keys or seed phrases. Keys are server-side secrets: a key shipped to a browser is
+              handed to every visitor. Verdicts, scores and receipts are advisory signals for your own decision process, not
+              a compliance determination.
             </p>
           </DocSection>
 
@@ -325,10 +434,6 @@ export default function DevelopersPage() {
             </a>
           </div>
         </article>
-
-        <div className="mt-14">
-          <DevelopersPageClient />
-        </div>
       </div>
     </ArcShell>
   );

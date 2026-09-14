@@ -8,6 +8,8 @@
     "getScore",
     "getProfile",
     "getTrustGraph",
+    "getInteractionGraph",
+    "refreshInteractionGraph",
     "createDecisionReceipt",
     "getDecisionReceipt"
   ]

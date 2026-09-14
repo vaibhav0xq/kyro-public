@@ -34,4 +34,13 @@ Only submit attestations for legitimate economic interactions. Circular trust fa
 
 ## Reading the graph over the API
 
-`GET /api/v1/trust/{wallet}` returns the verified trust graph with metrics and anomaly flags. See [getTrustGraph](/docs/api-reference/getTrustGraph) in the API reference.
+`GET /api/v1/trust/{wallet}` returns the verified trust graph with metrics and anomaly flags. See [getTrustGraph](/api-reference/getTrustGraph) in the API reference.
+
+## Observed counterparties are separate
+
+`GET /api/v1/interaction-graph/{wallet}` is a separate, score-neutral view of
+deduplicated counterparties found in Kyro's saved chain snapshots. It can show
+that a counterparty is also a verified Trust peer, but observation alone never
+creates a Trust edge, endorsement, metric or score contribution. Its coverage
+and limitations are returned with every response; see
+[getInteractionGraph](/api-reference/getInteractionGraph).

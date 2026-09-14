@@ -145,7 +145,7 @@ export function InteractionGraphCard({
               {graph.explanations.slice(0, 3).map((explanation, index) => <p key={`${index}-${explanation}`} className="border-l-2 border-gold/45 pl-3">{explanation}</p>)}
               {graph.coverage.hasStandingLimitations ? <p className="border-l-2 border-limited pl-3 text-limited">Some chain coverage has standing limitations.</p> : null}
               {graph.coverage.hasTransientIssues ? <p className="border-l-2 border-limited pl-3 text-limited">Some chain providers reported a transient issue.</p> : null}
-              <p className="mt-1 text-[0.68rem] leading-relaxed text-quiet">Per-counterparty counts, direction and first/last seen appear where captured; older snapshots show them after the next refresh. Value and asset details are not available in this evidence view.</p>
+              <p className="mt-1 text-[0.68rem] leading-relaxed text-quiet">Per-counterparty counts, direction, first/last seen and native value appear where captured; older snapshots show them after the next refresh. Asset details are not available in this evidence view.</p>
             </div>
           </details>
         </>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { DECISION_MODEL_VERSION, USE_CASES, type UseCase } from "@/lib/decision-engine";
+import { V1_DECISION_BATCH_PATH, v1DecisionPath } from "@/lib/v1-endpoints";
 import { USE_CASE_LABELS, shortFindingLabel, shortWallet } from "@/components/VerdictReport";
 import { useWalletIntake, type IntakeStatus } from "@/components/useWalletIntake";
 import { useCountdownSeconds } from "@/components/useCountdown";
@@ -217,7 +218,7 @@ export function BatchCheckPanel({
          starts, the bulk queue and verdict reads defer instead of racing
          this request into the same window at a boundary. */
       const response = await withReservedUnits(anonymousBudget, submitted.length * DECISION_READ_UNITS, () =>
-        fetch("/api/v1/decision/batch", {
+        fetch(V1_DECISION_BATCH_PATH, {
           method: "POST",
           cache: "no-store",
           headers: { "Content-Type": "application/json" },
@@ -417,7 +418,7 @@ export function BatchCheckPanel({
       {/* Query console — dark hero plate, batch flavor */}
       <section className={`credential-plate console-plate min-w-0${docked ? " hidden" : ""}`} aria-labelledby="batch-query-title">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <p className="console-label">Decision Console / Batch</p>
+          <p className="console-label">Counterparty Check / Batch</p>
           {modeToggle}
         </div>
         <h2 id="batch-query-title" className="console-title">Screen the whole list before money moves.</h2>
@@ -790,10 +791,9 @@ function RowIntake({
       /* Hold the unit while the read is in flight so a queued intake start
          cannot race this read into the same window at the boundary. */
       const response = await withReservedUnits(anonymousBudget, DECISION_READ_UNITS, () =>
-        fetch(
-          `/api/v1/decision/${encodeURIComponent(committedWallet)}?useCase=${encodeURIComponent(useCase)}&t=${Date.now()}`,
-          { cache: "no-store" }
-        )
+        fetch(`${v1DecisionPath(committedWallet, useCase)}&t=${Date.now()}`, {
+          cache: "no-store"
+        })
       );
       anonymousBudget.recordSpend(DECISION_READ_UNITS);
       noteRateHeaders(response.headers);

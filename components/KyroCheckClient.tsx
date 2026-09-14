@@ -15,6 +15,7 @@ import {
   withReservedUnits
 } from "@/lib/intake-pacing";
 import { DECISION_MODEL_VERSION, USE_CASES, type UseCase } from "@/lib/decision-engine";
+import { V1_DECISION_RECEIPTS_PATH, v1DecisionPath, v1ProfilePath } from "@/lib/v1-endpoints";
 import { USE_CASE_LABELS, shortWallet, useCaseLabel, type CoverageLike } from "@/components/VerdictReport";
 import { DecisionWorkbench } from "@/components/check/DecisionWorkbench";
 
@@ -213,7 +214,7 @@ export function KyroCheckClient() {
     try {
       if (!wallet && resolvedUsername) {
         const { response, body } = await fetchJson(
-          `/api/v1/profile/${encodeURIComponent(resolvedUsername)}?t=${Date.now()}`,
+          `${v1ProfilePath(resolvedUsername)}?t=${Date.now()}`,
           controller.signal
         );
         if (response.status === 404) {
@@ -243,7 +244,7 @@ export function KyroCheckClient() {
       }
 
       const { response, body } = await fetchJson(
-        `/api/v1/decision/${encodeURIComponent(wallet as string)}?useCase=${submittedUseCase}&t=${Date.now()}`,
+        `${v1DecisionPath(wallet as string, submittedUseCase)}&t=${Date.now()}`,
         controller.signal
       );
       if (response.status === 429) {
@@ -301,7 +302,7 @@ export function KyroCheckClient() {
     setReceiptError(null);
     setCopied(false);
     try {
-      const response = await fetch("/api/v1/decision-receipts", {
+      const response = await fetch(V1_DECISION_RECEIPTS_PATH, {
         method: "POST",
         cache: "no-store",
         headers: { "Content-Type": "application/json" },
@@ -421,7 +422,7 @@ export function KyroCheckClient() {
     const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
       const { response, body } = await fetchJson(
-        `/api/v1/decision/${encodeURIComponent(wallet)}?useCase=${submittedUseCase}&t=${Date.now()}`,
+        `${v1DecisionPath(wallet, submittedUseCase)}&t=${Date.now()}`,
         controller.signal
       );
       if (!isCurrent()) return;
@@ -494,7 +495,7 @@ export function KyroCheckClient() {
       {/* Query console — dark hero plate */}
       <section className={`credential-plate console-plate min-w-0${docked ? " hidden" : ""}`} aria-labelledby="check-query-title">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <p className="console-label">Decision Console / Query</p>
+          <p className="console-label">Counterparty Check / Query</p>
           {modeToggle}
         </div>
         <h2 id="check-query-title" className="console-title">Who are you about to transact with?</h2>

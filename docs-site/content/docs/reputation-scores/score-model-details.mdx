@@ -28,7 +28,7 @@ The seven positive buckets sum to a maximum of 100. Related evidence can inform 
 
 ### Global wallet age (max 20)
 
-Wallet age comes from the wallet intelligence layer: the earliest real indexed transaction across supported chains. Points grow in steps as indexed age increases and wallets with more than a year of verifiable history reach the cap. Age is anti-sybil context, not proof of good behavior. See [Wallet intelligence](/docs/wallet-intelligence).
+Wallet age comes from the wallet intelligence layer: the earliest real indexed transaction across supported chains. Points grow in steps as indexed age increases and wallets with more than a year of verifiable history reach the cap. Age is anti-sybil context, not proof of good behavior. See [Wallet intelligence](/wallet-intelligence).
 
 ### Chain coverage (max 5)
 
@@ -70,7 +70,7 @@ An attestation only counts after verification:
 
 ### Trust propagation (max 5)
 
-Trust propagated through verified trust graph edges is scaled down and hard capped at 5 points. Network influence can support a score but can never outweigh the wallet's own behavior. Only accepted, transaction-backed attestations create trust edges. See [Trust graph](/docs/trust-graph).
+Trust propagated through verified trust graph edges is scaled down and hard capped at 5 points. Network influence can support a score but can never outweigh the wallet's own behavior. Only accepted, transaction-backed attestations create trust edges. See [Trust graph](/trust-graph).
 
 ### Risk penalty (up to -10)
 
@@ -78,7 +78,7 @@ The only negative bucket, applied solely on supported evidence. Anomaly signals 
 
 ## Risk levels
 
-The final score maps to the `riskLevel` field returned by [getScore](/docs/api-reference/getScore):
+The final score maps to the `riskLevel` field returned by [getScore](/api-reference/getScore):
 
 | Score | Level |
 | --- | --- |
@@ -91,7 +91,7 @@ Levels describe the depth of verified evidence behind a wallet. A wallet with li
 
 ## Coverage limits
 
-External chain indexers can be rate limited, plan restricted or temporarily unavailable. When provider coverage is limited, Kyro reports the gap instead of guessing: missing evidence earns no points and the response marks the affected coverage as limited rather than claiming a confirmed zero. A temporary provider failure preserves the last committed evidence instead of overwriting it with partial results. See [Data coverage](/docs/data-coverage).
+External chain indexers can be rate limited, plan restricted or temporarily unavailable. When provider coverage is limited, Kyro reports the gap instead of guessing: missing evidence earns no points and the response marks the affected coverage as limited rather than claiming a confirmed zero. A temporary provider failure preserves the last committed evidence instead of overwriting it with partial results. See [Data coverage](/data-coverage).
 
 ## Determinism
 
@@ -99,7 +99,7 @@ The same persisted evidence always produces the same score. A refresh commits at
 
 ## What the score is and is not
 
-The score is one input to your own decision process. The [Decision API](/docs/decision-api) consumes the same evidence and adds verdict semantics, conservative baselines for unknown wallets and machine-readable reason codes on top.
+The score is one input to your own decision process. The [Decision API](/decision-api) consumes the same evidence and adds verdict semantics, conservative baselines for unknown wallets and machine-readable reason codes on top.
 
 - It is decision support, not a compliance determination. Kyro is not AML or sanctions screening.
 - A high score reflects verified history. It does not guarantee future behavior.

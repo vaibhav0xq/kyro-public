@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { USE_CASE_LABELS } from "@/lib/decision-engine";
+
 /* Shared presentational vocabulary for Decision Engine verdicts.
    Server-safe (no hooks, no client APIs, no server-only imports) so the live
    /check client and the /check/r/:id server page render the exact same
@@ -45,12 +47,10 @@ export type CoverageLike = {
   hasStandingLimitations: boolean;
 };
 
-export const USE_CASE_LABELS: Record<string, string> = {
-  payment: "Payment",
-  escrow: "Escrow",
-  lending: "Lending",
-  marketplace: "Marketplace"
-};
+/* Use-case display labels live beside USE_CASES in lib/decision-engine so
+   every picker and report shares one vocabulary; re-exported here so report
+   consumers keep a single import surface. */
+export { USE_CASE_LABELS };
 
 export const VERDICT_META: Record<SnapshotLike["decision"], { label: string; chip: string; tint: string; subline: string }> = {
   allow: {

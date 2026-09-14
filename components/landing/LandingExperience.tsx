@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { ArcIntegrationCard } from "@/components/ArcIntegrationCard";
 import { ReportIssueLink } from "@/components/ReportIssueLink";
 import { StatsSection } from "@/components/landing/StatsSection";
-import { ARC_GITHUB_REPO_URL, ARC_SUPPORT_EMAIL, ARC_TWITTER_URL } from "@/lib/links";
+import { ARC_CONSOLE_URL, ARC_GITHUB_REPO_URL, ARC_SUPPORT_EMAIL, ARC_TWITTER_URL } from "@/lib/links";
 
 const evidence = [
   ["01", "Transaction pattern", "Consistent settlement rhythm", "verified"],
@@ -309,7 +309,14 @@ export function LandingExperience() {
 
       <section className="landing-developer landing-reveal">
         <div data-cascade><span className="landing-eyebrow">04 / For builders</span><h2>Give your protocol<br />a better <em>first question.</em></h2></div>
-        <div data-cascade><p>Bring wallet intelligence into payments, lending, escrow and reputation checks without rebuilding the evidence layer.</p><Link href="/developers" className="landing-text-link">Explore the developer surface <span>→</span></Link></div>
+        <div data-cascade>
+          <p>Bring wallet intelligence into payments, lending, escrow and reputation checks without rebuilding the evidence layer.</p>
+          {/* Two doors for builders: the public API page and the console (org account, keys, usage). */}
+          <div className="flex flex-wrap items-baseline gap-x-8 gap-y-3">
+            <Link href="/developers" className="landing-text-link">Explore the developer surface <span>→</span></Link>
+            <a href={ARC_CONSOLE_URL} className="landing-text-link">Open the console <span>→</span></a>
+          </div>
+        </div>
       </section>
 
       <section className="landing-support landing-reveal">
@@ -335,6 +342,8 @@ export function LandingExperience() {
             <Link href="/directory">Directory</Link>
             <Link href="/attestations">Verify attestation</Link>
             <Link href="/developers">Developer API</Link>
+            <Link href="/pricing">Plans and limits</Link>
+            <a href={ARC_CONSOLE_URL}>Console</a>
           </nav>
           <nav className="landing-footer-col" aria-label="Resources">
             <p>Resources</p>

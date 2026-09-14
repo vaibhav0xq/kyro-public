@@ -18,7 +18,7 @@ Wallet intelligence is the evidence layer underneath every Kyro verdict. It is t
 
 A user connects an EVM wallet, signs a verification message, claims a public `.kyro` profile and receives an Identity Score based on real indexed activity and verified transaction evidence. The signature proves control before anything is written. Claiming a username adds zero points.
 
-Integrators do not need the wallet owner to register. Any wallet can be checked anonymously and [intake](/docs/intake) starts indexing for wallets Kyro has not seen yet.
+Integrators do not need the wallet owner to register. Any wallet can be checked anonymously and [intake](/intake) starts indexing for wallets Kyro has not seen yet.
 
 ## Provider states
 
@@ -32,7 +32,7 @@ Wallet intelligence depends on external chain indexers plus Arc RPC. Each chain 
 | Not configured | Required API key or provider configuration is missing. |
 | Pending | The wallet has not been checked yet or a refresh is still running. |
 
-Limited means provider coverage is constrained, not that the wallet is risky. The API reports constrained evidence through coverage metadata and the `DATA_LIMITED` reason code. See [Data coverage](/docs/data-coverage).
+Limited means provider coverage is constrained, not that the wallet is risky. The API reports constrained evidence through coverage metadata and the `DATA_LIMITED` reason code. See [Data coverage](/data-coverage).
 
 ## Fast reads, careful refreshes
 

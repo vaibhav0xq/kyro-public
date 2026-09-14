@@ -275,6 +275,18 @@ select:focus-visible {
     animation: shimmer 1.7s ease-in-out infinite;
   }
 
+  /* Redacted placeholder (locked previews) — static on purpose so it never
+     reads as a loading state; diagonal hatch says "withheld", not "pending". */
+  .redacted {
+    display: inline-block;
+    border-radius: 2px;
+    background: repeating-linear-gradient(
+      -45deg,
+      rgba(37, 40, 39, 0.1) 0 5px,
+      rgba(37, 40, 39, 0.045) 5px 10px
+    );
+  }
+
   /* Skeleton placeholder on dark graphite surfaces */
   .skeleton-dark {
     background: linear-gradient(90deg, rgba(233, 229, 219, 0.10), rgba(167, 131, 69, 0.30), rgba(233, 229, 219, 0.10));
@@ -746,6 +758,222 @@ select:focus-visible {
 .arc4 .chip.green { color: #4d795f; background: var(--r4-greenbg); border-color: #b6ceb9; }
 .arc4 .chip.amber { color: #9a6e2b; background: var(--r4-amberbg); border-color: #d7bc84; }
 .arc4 .chip.rose { color: #8c4a3f; background: #ecdcd4; border-color: #d3ac9e; }
+
+/* ===== Playground workbench =====
+   A denser operator surface inside the existing portal material system. */
+.playground-page {
+  width: 100%;
+}
+@media (min-width: 1536px) {
+  .playground-page {
+    position: relative;
+    left: 50%;
+    width: min(1440px, calc(100vw - 320px));
+    transform: translateX(-50%);
+  }
+}
+.playground-workbench {
+  position: relative;
+}
+.playground-banner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--line);
+  padding: 22px 0 20px;
+  background:
+    linear-gradient(90deg, rgba(167,131,69,.09), transparent 42%),
+    linear-gradient(180deg, rgba(242,238,227,.45), transparent);
+}
+.playground-kicker {
+  color: var(--gold);
+  font: 500 .64rem/1.2 var(--font-dm-mono), monospace;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.playground-banner-meta {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  color: var(--muted);
+  font: 500 .62rem/1.3 var(--font-dm-mono), monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.playground-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 4px var(--green-bg);
+}
+.playground-meta-rule {
+  width: 24px;
+  height: 1px;
+  background: var(--line);
+}
+.playground-endpoint-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.playground-endpoint-card {
+  min-height: 142px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: rgba(242,238,227,.58);
+  padding: 15px 16px;
+  color: var(--muted);
+  text-align: left;
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+.playground-endpoint-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-dark);
+  background: var(--bone);
+  box-shadow: 0 12px 24px rgba(37,40,39,.08);
+}
+.playground-endpoint-card.is-selected {
+  border-color: var(--graphite);
+  background: var(--graphite);
+  color: var(--bone);
+  box-shadow: 7px 7px 0 var(--paper-deep);
+}
+.playground-endpoint-card:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.endpoint-arrow {
+  color: var(--gold);
+  font: 500 .55rem var(--font-dm-mono), monospace;
+  letter-spacing: .1em;
+}
+.playground-number {
+  display: inline-grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  color: var(--gold);
+  font: 500 .6rem var(--font-dm-mono), monospace;
+}
+.playground-panel {
+  box-shadow: 7px 7px 0 var(--paper-deep), 0 1px 2px rgba(37,40,39,.04);
+}
+.playground-panel-head {
+  background-image: linear-gradient(90deg, rgba(167,131,69,.08), transparent 62%);
+}
+.playground-run-button {
+  box-shadow: 0 5px 0 #1c1f1d;
+  transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+.playground-run-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 #1c1f1d;
+}
+.playground-run-button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #1c1f1d;
+}
+.playground-empty {
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(rgba(37,40,39,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37,40,39,.035) 1px, transparent 1px);
+  background-size: 38px 38px;
+}
+.playground-empty::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background: radial-gradient(circle at 50% 38%, rgba(167,131,69,.16), transparent 34%);
+  pointer-events: none;
+}
+.playground-empty-mark {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+.playground-empty-mark span {
+  display: block;
+  width: 30px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--gold);
+  transform: skewX(-28deg);
+}
+.playground-empty-mark span:nth-child(2) { width: 44px; background: var(--ink); }
+.playground-empty-mark span:nth-child(3) { width: 18px; background: var(--green); }
+.playground-empty-step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+  color: var(--muted);
+  font-size: .68rem;
+}
+.playground-empty-step b {
+  color: var(--gold);
+  font: 500 .62rem var(--font-dm-mono), monospace;
+}
+@media (max-width: 700px) {
+  .playground-banner {
+    display: block;
+  }
+  .playground-banner-meta {
+    margin-top: 18px;
+  }
+  .playground-panel {
+    box-shadow: 5px 5px 0 var(--paper-deep), 0 1px 2px rgba(37,40,39,.04);
+  }
+}
+@media (min-width: 640px) and (max-width: 1279px) {
+  .playground-endpoint-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 639px) {
+  .playground-banner {
+    padding-block: 16px;
+  }
+  .playground-banner-copy {
+    display: none;
+  }
+  .playground-banner-meta {
+    margin-top: 14px;
+  }
+  .playground-endpoint-grid {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 2px 2px 10px;
+    scroll-padding-inline: 2px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .playground-endpoint-grid::-webkit-scrollbar {
+    display: none;
+  }
+  .playground-endpoint-card {
+    flex: 0 0 min(82vw, 304px);
+    min-height: 132px;
+    scroll-snap-align: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .playground-endpoint-card,
+  .playground-run-button {
+    transition: none;
+  }
+}
 .arc4 .r4-panel { background: transparent; border: 0; border-top: 2px solid #252827; border-radius: 0; }
 /* Docs article fills the workspace width; bare paragraphs stay at a readable measure. */
 .docs-article p { max-width: 72ch; }
@@ -798,6 +1026,13 @@ select:focus-visible {
 .arc4 .credential-plate .plate-line { border-top: 1px solid #5b6058; padding-top: 12px; color: #bcc1b7; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .arc4 .plate-meta { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #5b6058; margin-top: 20px; padding-top: 13px; color: #b6b9ae; font-size: 0.66rem; }
 .arc4 .plate-meta span:last-child { text-align: right; }
+/* Narrow screens: wrap meta entries as whole units instead of squeezing
+   three columns until each one breaks mid-token. */
+@media (max-width: 560px) {
+  .arc4 .plate-meta { flex-wrap: wrap; justify-content: flex-start; gap: 5px 16px; }
+  .arc4 .plate-meta span { flex: 0 0 auto; max-width: 100%; }
+  .arc4 .plate-meta span:last-child { text-align: left; }
+}
 .arc4 .registry-row { display: grid; grid-template-columns: 2fr 0.55fr 0.7fr 0.7fr 1.2fr 0.7fr; gap: 18px; align-items: center; padding: 16px 19px; border-bottom: 1px solid #c9c7bc; }
 .arc4 .registry-row:last-child { border-bottom: 0; }
 .arc4 .registry-row.head { color: var(--r4-quiet); font-family: var(--font-dm-mono), monospace; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.1em; }
@@ -1351,6 +1586,24 @@ select:focus-visible {
 .arc4 .wb-panel .spec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 480px) { .arc4 .wb-panel .spec-grid { grid-template-columns: 1fr; } }
 
+/* ── Check clarity pass: layered findings, grouped evidence, quiet chips ── */
+.arc4 .data-notes { margin-top: 6px; border-top: 1px solid var(--line); }
+.arc4 .data-notes summary { display: flex; align-items: baseline; gap: 10px; cursor: pointer; list-style: none; padding: 12px 0 10px; font-family: var(--font-dm-mono), monospace; font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.11em; color: var(--r4-quiet); }
+.arc4 .data-notes summary::-webkit-details-marker { display: none; }
+.arc4 .data-notes summary::before { content: "+"; font-size: 0.8rem; line-height: 1; color: var(--r4-muted); }
+.arc4 .data-notes[open] summary::before { content: "−"; }
+.arc4 .data-notes summary:hover { color: var(--ink); }
+.arc4 .data-notes summary .dn-sub { text-transform: none; letter-spacing: 0.02em; font-size: 0.68rem; color: var(--r4-muted); min-width: 0; }
+.arc4 .data-notes .finding-row:first-of-type { border-top: 0; padding-top: 2px; }
+.arc4 .sig-group { margin-top: 18px; }
+.arc4 .sig-group:first-child { margin-top: 0; }
+.arc4 .sig-group-head { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line-dark, #b5b2a6); padding-bottom: 8px; margin: 0; font-family: var(--font-dm-mono), monospace; font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--r4-quiet); }
+.arc4 .signal-row .miss-tag { font-family: var(--font-dm-mono), monospace; font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.1em; color: #a8814f; }
+.arc4 .legend-note { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: baseline; padding: 8px 0 9px; font-size: 0.84rem; line-height: 1.6; color: var(--r4-muted); border-top: 1px solid rgba(201, 199, 188, 0.45); }
+.arc4 .legend-note:first-of-type { border-top: 0; }
+.arc4 .finding-row .code-chip { opacity: 0.62; }
+.arc4 .soft-chip { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; background: rgba(37, 40, 39, 0.035); padding: 2px 9px 3px; font-size: 0.72rem; font-weight: 500; color: var(--r4-muted); white-space: nowrap; }
+
 /* Compact empty state — legend row + flow line instead of cards + stepper */
 .arc4 .legend-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 28px; border-top: 1px solid var(--line); }
 .arc4 .legend-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 0 6px; }
@@ -1415,3 +1668,140 @@ select:focus-visible {
 .arc4 .bt-index:hover:not(:disabled) { background: #d5b878; border-color: #d5b878; }
 .arc4 .bt-index:disabled { cursor: default; opacity: 0.62; }
 .arc4 .bt-index.is-lg { padding: 9px 14px; font-size: 0.66rem; }
+
+/* ===== Business portal motion layer (pm-*) — additive, scoped to .arc4 / .pm-portal ===== */
+@keyframes pm-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes pm-bar-grow { from { transform: scaleY(0); } }
+@keyframes pm-dot-pulse { 50% { opacity: .35; } }
+@keyframes pm-pop { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+
+/* Entrance cascade: .pm-stagger on a container makes direct children rise in order. */
+.arc4 .pm-stagger > * { animation: pm-rise .5s cubic-bezier(.22,.68,.24,1) backwards; }
+.arc4 .pm-stagger > *:nth-child(1) { animation-delay: .02s; }
+.arc4 .pm-stagger > *:nth-child(2) { animation-delay: .08s; }
+.arc4 .pm-stagger > *:nth-child(3) { animation-delay: .14s; }
+.arc4 .pm-stagger > *:nth-child(4) { animation-delay: .2s; }
+.arc4 .pm-stagger > *:nth-child(5) { animation-delay: .26s; }
+.arc4 .pm-stagger > *:nth-child(6) { animation-delay: .32s; }
+.arc4 .pm-stagger > *:nth-child(7) { animation-delay: .38s; }
+.arc4 .pm-stagger > *:nth-child(n+8) { animation-delay: .44s; }
+
+/* Flat cards: quiet lift + hairline darken. */
+/* (pm-card retired with the boxed-card register; sections + plates carry the interaction now) */
+
+/* (pm-goldline retired with the v3 card register.) */
+
+/* Plate cards (plans, dashboard plan card): offset sheet + faint pointer tilt.
+   Wrapper + sheet are rendered by <InteractiveCard>; the child card must be
+   opaque and positioned (give it position: relative) to paint above the sheet. */
+.arc4 .pm-plate { position: relative; transform: perspective(950px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--pm-lift, 0px)); transition: transform .25s cubic-bezier(.22,.68,.24,1); }
+.arc4 .pm-plate:hover { --pm-lift: -4px; }
+.arc4 .pm-plate .pm-sheet { position: absolute; inset: 0; background: #ded9cb; border-radius: 12px; transition: transform .28s cubic-bezier(.22,.68,.24,1); }
+.arc4 .pm-plate:hover .pm-sheet { transform: translate(9px, 11px); }
+
+/* Usage chart: bars grow from the baseline, gold on hover. */
+.arc4 .pm-bars .pm-bar-fill { transform-box: fill-box; transform-origin: bottom; animation: pm-bar-grow .55s cubic-bezier(.22,.68,.24,1) backwards; animation-delay: calc(var(--pmi, 0) * 16ms); transition: fill .15s ease; }
+.arc4 .pm-bars g:hover .pm-bar-fill { fill: #a78345; }
+
+/* Liveness + row affordances, portal chrome only. */
+.pm-portal .chip.green .dot, .pm-portal .chip.amber .dot { animation: pm-dot-pulse 2.6s ease-in-out infinite; }
+.pm-portal tbody tr, .pm-portal .pm-row { transition: background-color .14s ease; }
+.pm-portal tbody tr:hover, .pm-portal .pm-row:hover { background-color: rgba(37,40,39,.04); }
+.pm-portal .pm-pop { animation: pm-pop .45s cubic-bezier(.22,.9,.24,1.06) both; }
+.pm-portal .pm-arrow { display: inline-block; margin-left: 8px; transition: transform .2s ease; }
+.pm-portal a:hover .pm-arrow { transform: translateX(4px); }
+
+/* Big-monitor scale, content only: from 1600px viewports the page content
+   renders slightly larger while the rail and top bar keep their normal
+   size (user: scale "the middle page", not everything). zoom is safe
+   scoped to the content wrapper because no viewport-height element lives
+   inside it; the rail's h-screen sits outside. Root font-size scaling is
+   NOT usable here: rem sizes anchor to html, so it inflates the rail and
+   header too. The zoom level is a taste dial (1.15 was "too much bigger");
+   keep max-width = 1280 / zoom so the visual cap stays at the approved
+   1280px (1185 x 1.08 = 1280). */
+@media (min-width: 1600px) {
+  .pm-portal .pm-zoom { zoom: 1.08; max-width: 1185px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arc4 .pm-stagger > *, .arc4 .pm-bars .pm-bar-fill, .pm-portal .chip.green .dot, .pm-portal .chip.amber .dot, .pm-portal .pm-pop { animation: none; }
+  .arc4 .pm-plate, .arc4 .pm-plate .pm-sheet, .pm-portal .pm-arrow, .pm-portal tbody tr, .pm-portal .pm-row { transition: none; }
+  .arc4 .pm-plate { transform: none; }
+  .arc4 .pm-plate:hover .pm-sheet { transform: none; }
+  .pm-portal a:hover .pm-arrow { transform: none; }
+}
+
+/* ===== Portal ground: quiet paper texture instead of a flat fill =====
+   Layer order: grain tile on top, then a light wash from the top right
+   (sun on paper), a deeper stone wash from the bottom left, and a gentle
+   vertical deepening. No fixed attachment (iOS repaint jank); the rail,
+   header and cards carry their own fills, so this reads only in the
+   content field and gutters. */
+/* Even textured ground — one step darker than the bone cards so they float,
+   uniform across the page. No vignette, no corner washes, no top highlight:
+   an earlier spotlight-style treatment read as a lighting mistake at wide
+   viewports (bright top-center, muddy edges). Keep it calm and flat. */
+.arc4.pm-portal {
+  background-color: #e4dfcf;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.06'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23g)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #e7e2d3 0%, #e1dbc9 100%);
+}
+
+/* Terms document scroll panel: the scrollbar stays visible as an
+   affordance — the read-through gate depends on people noticing the
+   document scrolls. Thumb sits inside the sheet's paper tone. */
+.pm-doc-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #c9c3b2 transparent;
+}
+.pm-doc-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+.pm-doc-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.pm-doc-scroll::-webkit-scrollbar-thumb {
+  background: #cfc9b8;
+  border-radius: 999px;
+  border: 3px solid #fbf9f2;
+}
+
+/* Signing ceremony entrance: quiet fade for the scrim, a short rise for
+   the document sheet. Gated on motion preference; without it the overlay
+   simply appears. */
+@media (prefers-reduced-motion: no-preference) {
+  .pm-overlay-enter {
+    animation: pm-overlay-in 200ms ease-out both;
+  }
+  .pm-sheet-enter {
+    animation: pm-sheet-in 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+@keyframes pm-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pm-sheet-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Gateway console sketch: one-time entrance motion. Plain classes instead
+   of JIT arbitrary animations so the sketch never renders half-invisible
+   if class generation misses. Reduced motion gets the static sketch. */
+@keyframes sketch-rise {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes sketch-fade {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+.sketch-rise-in { animation: sketch-rise 0.7s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
+.sketch-fade-in { animation: sketch-fade 0.55s ease-out backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .sketch-rise-in,
+  .sketch-fade-in { animation: none; }
+}

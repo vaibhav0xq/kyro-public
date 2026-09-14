@@ -1,9 +1,9 @@
 ---
 title: API Reference
-description: Every endpoint, generated from the OpenAPI 3.1.0 spec. It cannot drift from the contract.
+description: Every operation, generated from the OpenAPI 3.1.0 spec. It cannot drift from the contract.
 ---
 
-All paths are relative to `https://www.thekyro.co`. Every endpoint works anonymously; an API key raises the rate budget. Pages in this section are generated from [kyro-openapi.yaml](https://www.thekyro.co/kyro-openapi.yaml).
+All paths are relative to `https://www.thekyro.co`. Nine public operations work anonymously; an API key raises the rate budget and is required for the tenth, the interaction-graph refresh. Pages in this section are generated from [kyro-openapi.yaml](https://www.thekyro.co/kyro-openapi.yaml).
 
 | Method | Path | Cost | Purpose |
 | --- | --- | --- | --- |
@@ -15,3 +15,5 @@ All paths are relative to `https://www.thekyro.co`. Every endpoint works anonymo
 | GET | [/api/v1/trust/:wallet](./getTrustGraph.mdx) | 1 unit | Verified trust graph: transaction-backed edges, metrics and anomaly flags. |
 | POST | [/api/v1/decision-receipts](./createDecisionReceipt.mdx) | 2 units | Mint an immutable receipt of a decision. |
 | GET | [/api/v1/decision-receipts/:id](./getDecisionReceipt.mdx) | 1 unit | Fetch a receipt exactly as minted. |
+| GET | [/api/v1/interaction-graph/:wallet](./getInteractionGraph.mdx) | 1 unit | Observed onchain counterparties from saved snapshots, separate from verified trust and score. |
+| POST | [/api/v1/interaction-graph/:wallet/refresh](./refreshInteractionGraph.mdx) | 5 units when a run starts | Re-index the observed graph on demand. Key required. |

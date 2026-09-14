@@ -3,7 +3,7 @@ import { withCollapsibleGroups } from '@/lib/page-tree';
 import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { baseOptions } from '@/lib/layout.shared';
 
-export default function Layout({ children }: LayoutProps<'/docs'>) {
+export default function Layout({ children }: LayoutProps<'/'>) {
   return (
     <DocsLayout tree={withCollapsibleGroups(source.getPageTree())} {...baseOptions()}>
       {children}

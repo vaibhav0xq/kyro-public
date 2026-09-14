@@ -2,6 +2,7 @@
   "pages": [
     "index",
     "quickstart",
+    "safe-integration",
     "---Concepts---",
     "wallet-intelligence",
     "reputation-scores",
@@ -23,6 +24,9 @@
     "sdk-typescript",
     "integration-patterns",
     "openapi-spec",
-    "changelog"
+    "changelog",
+    "---Legal---",
+    "terms",
+    "privacy"
   ]
 }

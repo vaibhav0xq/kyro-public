@@ -16,12 +16,16 @@ import {
    billing provider and no enforcement changes. All numbers are imported from
    lib/portal-plans.ts, which reads the enforcement source of truth, so the
    page cannot drift from what the API actually meters. The signed-in surface
-   with applications and API keys stays at /business/plans on the portal host. */
+   with applications and API keys stays at /business/plans on the portal host.
+   Rendered in the marketing shell, like the landing page and decision
+   receipts: a visitor arriving from the public header keeps that header and
+   never sees the wallet workspace rail, which is not this page's context. */
 
 export const metadata: Metadata = {
   title: "Kyro Plans and Pricing",
   description:
-    "Kyro API plans: Free, Developer, Plus, Pro and Partner. Plus and Pro are available on request; activation is managed by the Kyro team."
+    "Kyro API plans: Free, Developer, Plus, Pro and Partner. Plus and Pro are available on request; activation is managed by the Kyro team.",
+  alternates: { canonical: "/pricing" }
 };
 
 const nf = (n: number) => n.toLocaleString("en-US");
@@ -152,8 +156,11 @@ function PlanCard({
 
 export default function PricingPage() {
   return (
-    <ArcShell>
-      <div className="fade-in w-full py-10 lg:py-14">
+    <ArcShell variant="marketing">
+      {/* The marketing shell supplies no content column, so the page carries
+          its own: centered, sized so the five-plan sections below (max-w-6xl)
+          fit inside the side padding, which matches the decision receipt page. */}
+      <div className="fade-in mx-auto w-full max-w-[1216px] px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
         <header className="border-b-2 border-ink pb-10">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-linec pb-4">
             <p className="font-mono text-[0.62rem] uppercase tracking-[0.2em] text-mutedc">
@@ -194,10 +201,10 @@ export default function PricingPage() {
             chip="By review"
             price="$0"
             priceNote="Free during testnet"
-            description="For builders testing the API. Access is granted by application and manual review. It covers every API key your wallet creates."
+            description="For builders testing the API. Access is granted by application and manual review. Keys are issued per organization and share one plan budget."
             cta={
-              <a href={`mailto:${ARC_SUPPORT_EMAIL}`} className={`${CTA_ON_DARK} w-full`}>
-                Request access
+              <a href={accessMailto("[Access request] Developer")} className={`${CTA_ON_DARK} w-full`}>
+                Request Developer access
               </a>
             }
             dark
@@ -258,9 +265,10 @@ export default function PricingPage() {
             Compare the plans
           </h2>
           <p className="mt-5 max-w-3xl text-[0.95rem] leading-7 text-mutedc">
-            Every plan covers the full API: decisions, batch screening, receipts, scores, trust
-            graph and profiles. What changes between plans is rate, batch size, daily scans and
-            API keys.
+            Every plan covers the nine public operations: decisions, batch screening, receipts,
+            scores, trust graph, interaction graph, profiles and intake. What changes between plans
+            is rate, batch size, daily scans and API keys. The one keyed operation, the
+            interaction-graph refresh, needs a key and so starts at Developer.
           </p>
           <div className="mt-6 overflow-x-auto">
             <table className="w-full min-w-[760px] border-collapse">
@@ -305,9 +313,10 @@ export default function PricingPage() {
           </div>
           <p className="mt-5 max-w-3xl text-xs leading-5 text-quiet">
             Free calls need no key and share one budget per IP address. API keys unlock with a
-            granted plan and all keys share the organization&apos;s budget. Partner figures are
-            contract defaults and can be customized. Plus and Pro are activated by the Kyro
-            team on request. Partner access is arranged by contract.
+            granted plan and all keys share the organization&apos;s budget. Every request path
+            on this page is email: the Kyro team reviews Developer applications and activates
+            Plus and Pro by hand. Partner figures are contract defaults and can be customized.
+            Partner access is arranged by contract.
           </p>
         </section>
 

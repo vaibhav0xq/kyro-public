@@ -1,23 +1,25 @@
 ---
 title: Authentication
-description: Anonymous by default. An API key raises the rate budget.
+description: Anonymous by default. An API key raises the rate budget and unlocks the keyed refresh.
 ---
 
-Every endpoint except key management works anonymously. Omit the `Authorization` header entirely. Sending a Kyro API key raises the rate budget:
+Nine of the ten v1 operations work anonymously. Omit the `Authorization` header entirely. Sending a Kyro API key raises the rate budget to the key's plan and unlocks the one keyed operation, `POST /api/v1/interaction-graph/{wallet}/refresh`:
 
 ```http
 Authorization: Bearer kyro_live_...
 ```
 
-The header is only validated when present. A malformed, unknown or revoked key is rejected with `401 INVALID_KEY`.
+The header is only validated when present. A malformed, unknown or revoked key is rejected with `401 INVALID_KEY`. Calling the refresh without a key answers `401 NOT_ALLOWED`.
 
 ## Keys during beta
 
-Keys are invite-only during beta:
+API keys are granted by review during the testnet beta:
 
-- Created from the developer tools on [thekyro.co/developers](https://www.thekyro.co/developers) with a wallet signature.
-- Shown once at creation and stored only as a SHA-256 hash.
-- Capped at 3 active keys per wallet.
-- Key management endpoints (`/api/v1/keys`, `/api/v1/keys/list`, `/api/v1/keys/revoke`) require a wallet signature. List returns key prefixes and metadata, never the raw key.
+- Request access by email at [arcidentity.build@gmail.com](mailto:arcidentity.build@gmail.com?subject=%5BAccess%20request%5D%20Developer) with your project, expected volume and use case. The [pricing page](https://www.thekyro.co/pricing) has the same request buttons per plan.
+- Approved accounts manage keys in the Kyro Console. Keys are issued per organization, share the organization's plan budget and are capped by plan (Developer up to 2 active keys, Plus 5, Pro 8, Partner 12 by default).
+- Keys are shown once at creation and stored only as a SHA-256 hash. They can be rotated, paused or revoked at any time; a revoked key answers `401 INVALID_KEY`.
+- The Developer plan is free during testnet. Plus and Pro are activated by the Kyro team on request; nothing is charged through the console.
 
-Kyro never asks for private keys or seed phrases. Wallet ownership is proven by signature only and the API itself needs no wallet connection at all.
+Keys are server-side secrets. A key shipped to a browser is handed to every visitor; keep it in your backend and call Kyro from there.
+
+Kyro never asks for private keys or seed phrases. Console sign-in proves wallet ownership by signature only. The API itself needs no wallet connection at all.

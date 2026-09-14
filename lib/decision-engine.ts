@@ -11,4 +11,11 @@ export const USE_CASES = ["payment", "escrow", "lending", "marketplace"] as cons
 export type UseCase = (typeof USE_CASES)[number];
 export const DEFAULT_USE_CASE: UseCase = "payment";
 
+export const USE_CASE_LABELS: Record<string, string> = {
+  payment: "Payment",
+  escrow: "Escrow",
+  lending: "Lending",
+  marketplace: "Marketplace"
+};
+
 export type DecisionVerdict = "allow" | "caution" | "block";

@@ -3,7 +3,7 @@ title: Quickstart
 description: Make your first decision call. No SDK and no API key needed.
 ---
 
-Every endpoint works anonymously over plain HTTP and JSON. The base URL is `https://www.thekyro.co`.
+Every call below works anonymously over plain HTTP and JSON: no account, no key, no wallet connection. The base URL is `https://www.thekyro.co`. Only one operation in the whole API needs a key, the interaction-graph refresh (see [Authentication](/authentication)).
 
 ## 1. Check a counterparty
 
@@ -49,7 +49,7 @@ Treat `caution` as proceed-with-controls: lower limits, delays or review. Reserv
 A valid wallet without a committed snapshot still answers 200 with a conservative baseline, never a 404. To get a real verdict, index it first:
 
 ```ts
-await fetch(base + "/api/v1/intake/" + wallet, { method: "POST" }); // 202, costs 20 units anonymously (5 with a key)
+await fetch(base + "/api/v1/intake/" + wallet, { method: "POST" }); // 202, costs 8 units anonymously (5 with a key)
 
 for (let i = 0; i < 24; i++) {           // ~2 minutes at 5s intervals
   await new Promise((r) => setTimeout(r, 5000));

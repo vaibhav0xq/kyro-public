@@ -8,6 +8,7 @@ import { ProfileNavButton } from "@/components/ProfileNavButton";
 import { ReportIssueLink } from "@/components/ReportIssueLink";
 import { WalletConnectButton } from "@/components/WalletConnectButton";
 import { WalletNetworkNotice } from "@/components/WalletNetworkNotice";
+import { ARC_CONSOLE_URL } from "@/lib/links";
 
 const toolsNav: Array<[string, string]> = [
   ["Counterparty Check", "/check"]
@@ -24,12 +25,14 @@ const developersNav: Array<[string, string]> = [
   ["Docs", "https://docs.thekyro.co"]
 ];
 
+/* Public header, in reading order: read a wallet, browse records, build, learn.
+   /pricing stays public (sitemap, footer "Plans and limits", /developers) but
+   has no top-level slot while plans are granted by review and nothing is billed. */
 const marketingNav: Array<[string, string]> = [
   ["Counterparty Check", "/check"],
   ["Directory", "/directory"],
-  ["Pricing", "/pricing"],
-  ["Docs", "https://docs.thekyro.co"],
-  ["Developer API", "/developers"]
+  ["Developer API", "/developers"],
+  ["Docs", "https://docs.thekyro.co"]
 ];
 
 type ArcShellProps = {
@@ -131,6 +134,25 @@ function MobileTabNav({
   );
 }
 
+/**
+ * Public path to the Kyro Console (console.thekyro.co): the one primary
+ * action in the public header (same ink recipe as the /developers and
+ * /pricing primaries); the wallet control beside it takes the quiet tone.
+ * Same product, so it opens in the same tab, unlike the docs links. The
+ * label never changes with wallet state: connecting on www does not sign
+ * anyone into the console.
+ */
+function OpenConsoleLink({ className }: { className: string }) {
+  return (
+    <a
+      href={ARC_CONSOLE_URL}
+      className={`whitespace-nowrap rounded-[2px] border-2 border-ink bg-ink font-bold text-bone transition-colors duration-150 hover:bg-[#3a3e3a] ${className}`}
+    >
+      Open console
+    </a>
+  );
+}
+
 function MarketingShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isCurrent = (href: string) => pathname === href;
@@ -139,13 +161,19 @@ function MarketingShell({ children }: { children: React.ReactNode }) {
     <main className="arc4 relative min-h-screen w-full max-w-full bg-paper text-ink">
       <header className="relative z-40 border-b border-linec bg-paper md:sticky md:top-0">
         <div className="flex min-h-[64px] w-full items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-[clamp(24px,3vw,56px)]">
-          <div className="flex min-w-0 items-center gap-3">
+          {/* Brand and nav never shrink: under width pressure (wallet connected
+              at laptop widths) the wallet cluster wraps onto a second line
+              instead of the wordmark and nav labels breaking mid-word. */}
+          <div className="flex shrink-0 items-center gap-3">
             <Wordmark />
-            <span className="hidden whitespace-nowrap border-l border-linec pl-3 font-mono text-[0.6rem] uppercase tracking-[0.14em] text-mutedc sm:block">
+            {/* Decorative tagline. Hidden in the lg–xl band (1024–1279px) where the
+                desktop nav, the console link and the wallet controls need the width;
+                it returns from xl up and below lg (tablet rows have no desktop nav). */}
+            <span className="hidden whitespace-nowrap border-l border-linec pl-3 font-mono text-[0.6rem] uppercase tracking-[0.14em] text-mutedc sm:block lg:hidden xl:block">
               Wallet Intelligence
             </span>
           </div>
-          <nav className="hidden items-center gap-6 text-[0.8rem] font-medium text-mutedc lg:flex">
+          <nav className="hidden shrink-0 items-center gap-6 whitespace-nowrap text-[0.8rem] font-medium text-mutedc lg:flex">
             {marketingNav.map(([label, href]) =>
               href.startsWith("http") ? (
                 <a
@@ -174,42 +202,53 @@ function MarketingShell({ children }: { children: React.ReactNode }) {
             <ReportIssueLink className="text-limited transition-colors duration-150 hover:text-ink" />
           </nav>
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+            {/* Desktop only: below lg the console link is pinned beside the tab strip. */}
+            <OpenConsoleLink className="hidden items-center px-3 py-2 text-sm lg:inline-flex" />
             <ProfileNavButton />
-            <WalletConnectButton compact />
+            {/* Quiet tone here only: the public header has one filled button, the console. */}
+            <WalletConnectButton compact tone="quiet" />
           </div>
         </div>
-        <MobileTabNav
-          ariaLabel="Primary"
-          wrapClassName="lg:hidden"
-          navClassName="px-4 pb-2 text-[0.8rem] font-medium text-mutedc sm:px-6"
-        >
-          {marketingNav.map(([label, href]) =>
-            href.startsWith("http") ? (
-              <a
-                key={href}
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-w-fit shrink-0 whitespace-nowrap rounded-[2px] border border-linec bg-bone px-3 py-2 text-center transition-colors duration-150 hover:text-ink"
-              >
-                {label} <span aria-hidden="true">↗</span>
-              </a>
-            ) : (
-              <Link
-                key={href}
-                href={href}
-                onClick={stayPut(isCurrent(href))}
-                aria-current={isCurrent(href) ? "page" : undefined}
-                className={`min-w-fit shrink-0 whitespace-nowrap rounded-[2px] border px-3 py-2 text-center transition-colors duration-150 ${
-                  isCurrent(href) ? "border-graphite bg-graphite text-bone" : "border-linec bg-bone hover:text-ink"
-                }`}
-              >
-                {label}
-              </Link>
-            )
-          )}
-          <ReportIssueLink className="min-w-fit shrink-0 whitespace-nowrap rounded-[2px] border border-[#d9c9a4] bg-[#f0e3c8]/60 px-3 py-2 text-center text-limited transition-colors duration-150 hover:bg-[#f0e3c8]" />
-        </MobileTabNav>
+        {/* Mobile: scrolling tab strip plus the console link pinned at the
+            right, outside the scroller, so it is reachable without a swipe
+            and never competes with the wallet controls in the row above. */}
+        <div className="flex items-start gap-2 px-4 pb-2 sm:px-6 lg:hidden">
+          <MobileTabNav
+            ariaLabel="Primary"
+            wrapClassName="flex-1"
+            navClassName="text-[0.8rem] font-medium text-mutedc"
+          >
+            {marketingNav.map(([label, href]) =>
+              href.startsWith("http") ? (
+                <a
+                  key={href}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-w-fit shrink-0 whitespace-nowrap rounded-[2px] border border-linec bg-bone px-3 py-2 text-center transition-colors duration-150 hover:text-ink"
+                >
+                  {label} <span aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={stayPut(isCurrent(href))}
+                  aria-current={isCurrent(href) ? "page" : undefined}
+                  className={`min-w-fit shrink-0 whitespace-nowrap rounded-[2px] border px-3 py-2 text-center transition-colors duration-150 ${
+                    isCurrent(href) ? "border-graphite bg-graphite text-bone" : "border-linec bg-bone hover:text-ink"
+                  }`}
+                >
+                  {label}
+                </Link>
+              )
+            )}
+            <ReportIssueLink className="min-w-fit shrink-0 whitespace-nowrap rounded-[2px] border border-[#d9c9a4] bg-[#f0e3c8]/60 px-3 py-2 text-center text-limited transition-colors duration-150 hover:bg-[#f0e3c8]" />
+          </MobileTabNav>
+          <div className="shrink-0 border-l border-linec pl-2">
+            <OpenConsoleLink className="inline-flex min-w-fit items-center px-3 py-2 text-center text-[0.8rem]" />
+          </div>
+        </div>
       </header>
       <WalletNetworkNotice />
       <div className="page-enter relative z-10 w-full">{children}</div>
@@ -299,7 +338,7 @@ export function ArcShell({ children, variant = "console" }: ArcShellProps) {
               <div className="flex min-w-0 items-center gap-2">
                 <Wordmark />
                 <span className="hidden whitespace-nowrap border-l border-linec pl-2 font-mono text-[0.6rem] uppercase tracking-[0.16em] text-gold sm:block">
-                  Console
+                  Workspace
                 </span>
               </div>
             </div>

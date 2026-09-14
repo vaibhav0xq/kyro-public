@@ -4,6 +4,8 @@
    personal_sign verification works from any chain, so consumers treat a
    foreign network as advisory information, never as an error state. */
 
+import { ARC_TESTNET_NAME, arcTestnetNetwork, isArcMainnetConfigured, primaryArcNetwork } from "./arc-chains";
+
 export type WalletNetworkInfo = {
   chainId: number;
   /** Human name when known, otherwise null. */
@@ -14,7 +16,11 @@ export type WalletNetworkInfo = {
   label: string;
 };
 
-const arcChainId = Number(process.env.NEXT_PUBLIC_ARC_CHAIN_ID || 0);
+/* Dual-chain: the Arc entry tracks the PRIMARY Arc network — mainnet once
+   NEXT_PUBLIC_ARC_MAINNET_* is configured (fail closed on partial config),
+   Arc Testnet with its legacy Number(env || 0) semantics otherwise. */
+const arcNetwork = primaryArcNetwork();
+const arcChainId = arcNetwork.chainId;
 
 export const kyroNetworks: ReadonlyArray<{ chainId: number; name: string }> = [
   { chainId: 1, name: "Ethereum" },
@@ -22,12 +28,13 @@ export const kyroNetworks: ReadonlyArray<{ chainId: number; name: string }> = [
   { chainId: 42161, name: "Arbitrum" },
   { chainId: 137, name: "Polygon" },
   { chainId: 56, name: "BNB Chain" },
-  ...(Number.isInteger(arcChainId) && arcChainId > 0 ? [{ chainId: arcChainId, name: "Arc Testnet" }] : [])
+  ...(Number.isInteger(arcChainId) && arcChainId > 0 ? [{ chainId: arcChainId, name: arcNetwork.name }] : [])
 ];
 
 /* Display names for networks Kyro does not read, so the notice can say
    "Sepolia" instead of "chain 11155111". Purely cosmetic; an id missing here
    simply falls back to the numeric label. */
+const retiredArcTestnet = isArcMainnetConfigured() ? arcTestnetNetwork() : null;
 const foreignNetworkNames: Record<number, string> = {
   10: "OP Mainnet",
   25: "Cronos",
@@ -49,7 +56,12 @@ const foreignNetworkNames: Record<number, string> = {
   421614: "Arbitrum Sepolia",
   560048: "Hoodi",
   10143: "Monad Testnet",
-  11155111: "Sepolia"
+  11155111: "Sepolia",
+  /* Dual-chain: once mainnet is primary, a wallet still parked on Arc
+     Testnet gets a named (retired) network notice instead of a bare id. */
+  ...(retiredArcTestnet && Number.isInteger(retiredArcTestnet.chainId) && retiredArcTestnet.chainId > 0
+    ? { [retiredArcTestnet.chainId]: ARC_TESTNET_NAME }
+    : {})
 };
 
 /** Accepts the raw eth_chainId / chainChanged payload (hex string, decimal

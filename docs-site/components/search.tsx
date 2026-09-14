@@ -10,12 +10,12 @@ import { useEffect, useRef, useState } from 'react';
  * opens as a bare input strip, which looks broken over the page.
  */
 const QUICK_LINKS: DefaultSearchDialogProps['links'] = [
-  ['Overview', '/docs'],
-  ['Quickstart', '/docs/quickstart'],
-  ['Decision API', '/docs/decision-api'],
-  ['API Reference', '/docs/api-reference'],
-  ['Reason and warning codes', '/docs/reason-warning-codes'],
-  ['Rate limits', '/docs/rate-limits'],
+  ['Overview', '/'],
+  ['Quickstart', '/quickstart'],
+  ['Decision API', '/decision-api'],
+  ['API Reference', '/api-reference'],
+  ['Reason and warning codes', '/reason-warning-codes'],
+  ['Rate limits', '/rate-limits'],
 ];
 
 /**

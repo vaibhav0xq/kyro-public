@@ -333,13 +333,16 @@ paths:
 
         Interaction Graph is score-neutral and is not an endorsement. Each
         node carries a required, nullable `metrics` object read from Kyro's
-        persisted snapshot evidence: transaction count, in/out direction and
-        first/last interaction, with a `lowerBound` flag and a per-chain
-        `basis` reporting how complete the counts are. Nodes whose snapshots
-        predate stats capture return `metrics: null` until the wallet's next
-        refresh; Arc evidence is aggregate-only and never yields counts.
-        Value and asset details are not exposed; the `capabilities` object
-        reports exactly what is supported. The GET is database-only and never
+        persisted snapshot evidence: transaction count, in/out direction,
+        first/last interaction and per-currency native value (exact
+        native-unit decimal strings), with a `lowerBound` flag and a
+        per-chain `basis` reporting how complete the counts are. Nodes whose
+        snapshots predate stats capture return `metrics: null` until the
+        wallet's next refresh; Arc evidence is aggregate-only and never
+        yields counts. Native value reflects direct native transfers only
+        (token transfers and contract-internal movements are not counted).
+        Asset details are not exposed; the `capabilities` object reports
+        exactly what is supported. The GET is database-only and never
         starts indexing or a provider scan. Coverage status, stale/capped flags
         and explanations say when the returned address set is a lower bound.
         Results are address-sorted and cursor-paginated by default.
@@ -398,6 +401,9 @@ paths:
                               lastInteractionAt: '2026-08-14T07:51:33Z'
                               lowerBound: false
                               basis: { counted: 2, pending: 0, unavailable: 0 }
+                              value:
+                                - { symbol: ETH, in: '2.4', out: '0.85' }
+                                - { symbol: POL, in: '0', out: '312.5' }
                           - walletAddress: '0x9f8e7d6c5b4a39281706f5e4d3c2b1a098765432'
                             username: null
                             profileUrl: null
@@ -453,7 +459,7 @@ paths:
                           direction: true
                           firstInteractionAt: true
                           lastInteractionAt: true
-                          value: false
+                          value: true
                           assetDetails: false
                         explanations:
                           - Some counterparties predate metrics capture; counts appear after this wallet's next refresh.
@@ -492,7 +498,7 @@ paths:
                           direction: true
                           firstInteractionAt: true
                           lastInteractionAt: true
-                          value: false
+                          value: true
                           assetDetails: false
                         explanations:
                           - No persisted chain snapshot is available yet. Start indexing before relying on this graph.
@@ -1776,8 +1782,8 @@ components:
       type: object
       description: >-
         One deduplicated observed counterparty. Saved transaction counts,
-        direction and first/last interaction ride the nullable `metrics`
-        object; no relationship strength is inferred.
+        direction, first/last interaction and native value ride the
+        nullable `metrics` object; no relationship strength is inferred.
       required: [walletAddress, username, profileUrl, registered, verifiedKyroPeer, chains, metrics]
       properties:
         walletAddress: { type: string }
@@ -1794,9 +1800,10 @@ components:
           items: { $ref: '#/components/schemas/InteractionGraphNodeChain' }
         metrics:
           description: >-
-            Saved counts, direction and recency for this counterparty, or
-            null when no countable evidence is captured yet (the snapshot
-            predates stats capture, or the evidence is Arc aggregate-only).
+            Saved counts, direction, recency and native value for this
+            counterparty, or null when no countable evidence is captured
+            yet (the snapshot predates stats capture, or the evidence is
+            Arc aggregate-only).
           oneOf:
             - $ref: '#/components/schemas/InteractionGraphNodeMetrics'
             - type: 'null'
@@ -1816,8 +1823,17 @@ components:
         the node. lowerBound means the counts read "at least": a counted
         chain hit a provider history cap, or some contributing chains have
         no captured stats. basis reports how many contributing chains were
-        counted, are pending capture, or are aggregate-only (Arc).
-      required: [transactionCount, firstInteractionAt, lastInteractionAt, lowerBound, basis]
+        counted, are pending capture, or are aggregate-only (Arc). value
+        lists observed native-currency movement per symbol, present and
+        non-empty whenever metrics is non-null. Chains sharing a native
+        currency pool into one entry (ETH covers Ethereum, Base and
+        Arbitrum; POL and BNB stand alone) and entries follow the
+        canonical chain order. Amounts are exact native-unit decimal
+        strings converted from stored wei with no precision loss. Native
+        value reflects direct native transfers only. Token transfers and
+        contract-internal movements are not counted, and observed value
+        never affects score.
+      required: [transactionCount, firstInteractionAt, lastInteractionAt, lowerBound, basis, value]
       properties:
         transactionCount:
           type: object
@@ -1836,6 +1852,22 @@ components:
             counted: { type: integer }
             pending: { type: integer }
             unavailable: { type: integer }
+        value:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [symbol, in, out]
+            properties:
+              symbol:
+                type: string
+                description: Native currency symbol (ETH, POL or BNB today).
+              in:
+                type: string
+                description: Exact native units received from this counterparty, as a decimal string.
+              out:
+                type: string
+                description: Exact native units sent to this counterparty, as a decimal string.
 
     InteractionGraphSummary:
       type: object
@@ -1897,17 +1929,18 @@ components:
     InteractionGraphCapabilities:
       type: object
       description: >-
-        Availability contract. Per-counterparty transaction count, direction
-        and first/last interaction are supported, read from persisted
-        snapshot stats. Value and asset details remain explicitly false
-        until their own release.
+        Availability contract. Per-counterparty transaction count, direction,
+        first/last interaction and native value are supported, read from
+        persisted snapshot stats (value as exact native-unit decimal
+        strings). Asset details remain explicitly false until their own
+        release.
       required: [perCounterpartyTransactionCount, direction, firstInteractionAt, lastInteractionAt, value, assetDetails]
       properties:
         perCounterpartyTransactionCount: { type: boolean, enum: [true] }
         direction: { type: boolean, enum: [true] }
         firstInteractionAt: { type: boolean, enum: [true] }
         lastInteractionAt: { type: boolean, enum: [true] }
-        value: { type: boolean, enum: [false] }
+        value: { type: boolean, enum: [true] }
         assetDetails: { type: boolean, enum: [false] }
 
     InteractionGraph:

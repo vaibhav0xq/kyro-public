@@ -20,7 +20,7 @@ Every new key starts on the developer plan. Plans are server-side state set by t
 | --- | --- |
 | most requests | 1 |
 | batch | N (N = unique rows) |
-| intake | 20 anonymously or 5 with any API key to start a scan. Probes answering `already_indexed` or `indexing` cost 0. |
+| intake | 8 anonymously or 5 with any API key to start a scan. Probes answering `already_indexed` or `indexing` cost 0. |
 | receipt creation | 2, since it runs a real decision read. Extra cap of 5 creations per minute. |
 | score read background rescan | 5, drawn from the caller's anonymous per-IP budget when a stale known wallet triggers one (also on keyed requests). With that budget empty the rescan is skipped and cached data is served. |
 
@@ -36,6 +36,10 @@ Starting scans is additionally capped per UTC day. The per-minute budget bounds 
 | partner key | 2000 per key |
 
 Only scans that actually start count: free probes, cooldown 429s and rate-limited requests never consume the cap. Reaching the cap answers `429 RATE_LIMITED` with `Retry-After` pointing at the next UTC midnight, before any units are spent.
+
+## Site mutation limits
+
+Submitting a transaction attestation on the site requires a single-use wallet signature and is limited to **6 submissions per minute per IP**, on a dedicated bucket separate from the anonymous read budget. A rejected submission answers `429` with `Retry-After`. The half-budget fallback rule below applies here too.
 
 ## Headers and retries
 

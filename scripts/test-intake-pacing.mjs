@@ -5,13 +5,14 @@
    What this suite proves:
    - the client ledger mirrors the server's fixed 60s window economics and
      never lets the queue fire a request the window cannot afford
-   - bulk indexing runs exactly one intake start per window (20 units each)
+   - bulk indexing runs up to two intake starts per window (8 units each),
+     always leaving headroom for 1-unit verdict reads in the same window
    - Retry-After drives retry timing when the server provides it
    - free outcomes (already indexed, join) advance the queue in-window
    - the daily cap settles the whole queue at once
    - 429 classification and header syncing behave as designed
-   - reads and the batch POST hold their units while in flight, so a start
-     and a read can never race into the same window at a boundary
+   - reads and the batch POST hold their units while in flight, so racing
+     surfaces can never overdraw a window at a boundary
    - the batch pre-check (one unit per deduped row) defers behind a spent
      window, re-gates at fire time, re-paces served 429s from Retry-After
      and settles to manual after the auto retries are spent
@@ -121,11 +122,16 @@ function makeHarness(startMs, outcomes) {
       const outcome = script.shift();
       assert.ok(outcome, `scripted outcome available for attempt on key ${item.key}`);
       /* Mirror the production dispatcher (useWalletIntake), the single
-         ledger writer: a real start records 20 units, a real window 429
-         records the burn. Doomed-gate outcomes (burn: false) record
-         nothing because nothing was fired. */
+         ledger writer: a real start records its 8 units, a real window 429
+         records the burn AND syncs the served headers (a window 429 carries
+         X-RateLimit-Remaining: 0, which production feeds through
+         noteRateHeaders). Doomed-gate outcomes (burn: false) record nothing
+         because nothing was fired. */
       if (outcome.type === "started" || (outcome.type === "rate_window" && outcome.burn !== false)) {
         ledger.recordSpend(ANONYMOUS_INTAKE_UNITS, clock.now());
+        if (outcome.type === "rate_window") {
+          ledger.syncRemaining(ANONYMOUS_WINDOW_UNITS, 0, clock.now());
+        }
       }
       queue.report(item.key, outcome);
     },
@@ -203,12 +209,15 @@ const BASE = BASE_WINDOW + 30_000;
 /* Constants mirror the server economics                             */
 /* ---------------------------------------------------------------- */
 
-check("constants: intake start costs the full anonymous window", () => {
+check("constants: two intake starts plus read headroom fit one anonymous window", () => {
   assert.equal(RATE_WINDOW_MS, 60_000);
   assert.equal(ANONYMOUS_WINDOW_UNITS, 20);
-  assert.equal(ANONYMOUS_INTAKE_UNITS, 20);
+  assert.equal(ANONYMOUS_INTAKE_UNITS, 8);
   assert.equal(DECISION_READ_UNITS, 1);
-  assert.ok(ANONYMOUS_INTAKE_UNITS + DECISION_READ_UNITS > ANONYMOUS_WINDOW_UNITS, "a read plus a start can never share a window");
+  assert.ok(2 * ANONYMOUS_INTAKE_UNITS <= ANONYMOUS_WINDOW_UNITS, "two starts fit one window");
+  assert.ok(3 * ANONYMOUS_INTAKE_UNITS > ANONYMOUS_WINDOW_UNITS, "a third start never fits");
+  assert.ok(ANONYMOUS_INTAKE_UNITS + DECISION_READ_UNITS <= ANONYMOUS_WINDOW_UNITS, "a start and a read share a window");
+  assert.ok(2 * ANONYMOUS_INTAKE_UNITS + 4 * DECISION_READ_UNITS <= ANONYMOUS_WINDOW_UNITS, "two starts still leave room for verdict reads");
 });
 
 check("window math: fixed boundaries, not sliding", () => {
@@ -222,14 +231,23 @@ check("window math: fixed boundaries, not sliding", () => {
 /* Ledger                                                            */
 /* ---------------------------------------------------------------- */
 
-check("ledger: a 20-unit start makes even a 1-unit read unaffordable until the next window", () => {
+check("ledger: one start leaves room for reads and a second start; only a third waits", () => {
   const ledger = new RateBudgetLedger();
   assert.equal(ledger.msUntilAffordable(ANONYMOUS_INTAKE_UNITS, BASE), 0);
   ledger.recordSpend(ANONYMOUS_INTAKE_UNITS, BASE);
-  const wait = ledger.msUntilAffordable(DECISION_READ_UNITS, BASE);
+  /* 8 spent: a read and a second start both still fit this window. */
+  assert.equal(ledger.msUntilAffordable(DECISION_READ_UNITS, BASE), 0);
+  assert.equal(ledger.msUntilAffordable(ANONYMOUS_INTAKE_UNITS, BASE), 0);
+  ledger.recordSpend(ANONYMOUS_INTAKE_UNITS, BASE);
+  /* 16 spent: reads still fit, a third start must wait for the boundary. */
+  assert.equal(ledger.msUntilAffordable(DECISION_READ_UNITS, BASE), 0);
+  const wait = ledger.msUntilAffordable(ANONYMOUS_INTAKE_UNITS, BASE);
   assert.equal(wait, nextWindowStartMs(BASE) - BASE + WINDOW_EDGE_MARGIN_MS);
-  /* After the boundary the read is free to go. */
-  assert.equal(ledger.msUntilAffordable(DECISION_READ_UNITS, nextWindowStartMs(BASE) + 1), 0);
+  /* A fully drained window blocks even a 1-unit read. */
+  ledger.recordSpend(ANONYMOUS_WINDOW_UNITS - ledger.spentInWindow(BASE), BASE);
+  assert.ok(ledger.msUntilAffordable(DECISION_READ_UNITS, BASE) > 0);
+  /* After the boundary everything is affordable again. */
+  assert.equal(ledger.msUntilAffordable(ANONYMOUS_INTAKE_UNITS, nextWindowStartMs(BASE) + 1), 0);
 });
 
 check("ledger: syncRemaining max-merges and never erases recorded spend", () => {
@@ -265,10 +283,16 @@ check("ledger: reservations close the in-flight check-then-act gap", () => {
   /* Caller A checks and reserves in the same synchronous run... */
   assert.equal(ledger.msUntilAffordable(ANONYMOUS_INTAKE_UNITS, BASE), 0);
   ledger.reserve(ANONYMOUS_INTAKE_UNITS);
-  /* ...so caller B, checking while A's POST is in flight, must wait. */
+  /* ...and one held start no longer starves the window: a second start and
+     a read both still fit beside it. */
+  assert.equal(ledger.msUntilAffordable(ANONYMOUS_INTAKE_UNITS, BASE), 0);
+  assert.equal(ledger.msUntilAffordable(DECISION_READ_UNITS, BASE), 0);
+  /* A second held start fills the pair: a third waits, reads still fit. */
+  ledger.reserve(ANONYMOUS_INTAKE_UNITS);
   assert.ok(ledger.msUntilAffordable(ANONYMOUS_INTAKE_UNITS, BASE) > 0);
-  assert.ok(ledger.msUntilAffordable(DECISION_READ_UNITS, BASE) > 0);
-  /* A's response lands as a free outcome: reservation drops, no spend. */
+  assert.equal(ledger.msUntilAffordable(DECISION_READ_UNITS, BASE), 0);
+  /* Responses land as free outcomes: reservations drop, no spend. */
+  ledger.release(ANONYMOUS_INTAKE_UNITS);
   ledger.release(ANONYMOUS_INTAKE_UNITS);
   assert.equal(ledger.pendingUnits(), 0);
   assert.equal(ledger.spentInWindow(BASE), 0);
@@ -277,24 +301,27 @@ check("ledger: reservations close the in-flight check-then-act gap", () => {
   ledger.reserve(ANONYMOUS_INTAKE_UNITS);
   ledger.release(ANONYMOUS_INTAKE_UNITS);
   ledger.recordSpend(ANONYMOUS_INTAKE_UNITS, BASE);
-  assert.ok(ledger.msUntilAffordable(DECISION_READ_UNITS, BASE) > 0);
+  assert.equal(ledger.spentInWindow(BASE), ANONYMOUS_INTAKE_UNITS);
   /* release never goes negative. */
   ledger.release(999);
   assert.equal(ledger.pendingUnits(), 0);
 });
 
-await checkAsync("withReservedUnits: a 20-unit start is unaffordable while a 1-unit read is in flight", async () => {
+await checkAsync("withReservedUnits: an in-flight read defers a full-window ask but not a start", async () => {
   const ledger = new RateBudgetLedger();
-  let midFlightWait = null;
+  let midFlightStartWait = null;
+  let midFlightFullWait = null;
   const result = await withReservedUnits(ledger, DECISION_READ_UNITS, async () => {
-    midFlightWait = ledger.msUntilAffordable(ANONYMOUS_INTAKE_UNITS, BASE);
+    midFlightStartWait = ledger.msUntilAffordable(ANONYMOUS_INTAKE_UNITS, BASE);
+    midFlightFullWait = ledger.msUntilAffordable(ANONYMOUS_WINDOW_UNITS, BASE);
     return "landed";
   });
   assert.equal(result, "landed");
-  assert.ok(midFlightWait > 0, "a start gating mid-flight must see the held unit and defer");
+  assert.equal(midFlightStartWait, 0, "a start stays affordable beside one in-flight read");
+  assert.ok(midFlightFullWait > 0, "a full-window ask (20-row batch) must see the held unit and defer");
   assert.equal(ledger.pendingUnits(), 0, "reservation released when the work lands");
   assert.equal(ledger.spentInWindow(BASE), 0, "the helper itself records no spend");
-  assert.equal(ledger.msUntilAffordable(ANONYMOUS_INTAKE_UNITS, BASE), 0);
+  assert.equal(ledger.msUntilAffordable(ANONYMOUS_WINDOW_UNITS, BASE), 0);
 });
 
 await checkAsync("withReservedUnits: releases on throw so a failed fetch cannot leak pending units", async () => {
@@ -351,26 +378,26 @@ check("retryDelayMs: server Retry-After is authoritative, ledger only a fallback
 /* Queue engine                                                      */
 /* ---------------------------------------------------------------- */
 
-check("queue: 10 wallets run one start per window, ~9.5 minutes total, never over budget", () => {
+check("queue: 10 wallets run two starts per window, ~4.5 minutes total, never over budget", () => {
   const wallets = Array.from({ length: 10 }, (_, i) => ({ key: i, wallet: `0xw${i}` }));
   const h = makeHarness(BASE, wallets.map(() => ({ type: "started" })));
   /* The batch check that revealed these rows already spent 10 units in this
-     window, so the first start cannot fit before the boundary. */
+     window; the first start still fits beside it (10 + 8 <= 20). */
   h.ledger.recordSpend(10, BASE);
   h.queue.enqueue(wallets);
-  assert.equal(h.attempts.length, 0, "no start fires inside the already-spent window");
-  assert.equal(h.phases.get(0)?.phase, "waiting");
-  h.clock.advanceTo(BASE + 11 * RATE_WINDOW_MS);
+  assert.equal(h.attempts.length, 1, "the first start fires immediately into the remaining room");
+  assert.equal(h.attempts[0].at, BASE);
+  h.clock.advanceTo(BASE + 6 * RATE_WINDOW_MS);
   assert.equal(h.attempts.length, 10);
-  /* One start per fixed window, consecutive windows, first in the window
-     after the seeded one. */
-  const attemptWindows = h.attempts.map((a) => windowStartMs(a.at));
-  for (let i = 0; i < 10; i += 1) {
-    assert.equal(attemptWindows[i], BASE_WINDOW + (i + 1) * RATE_WINDOW_MS, `attempt ${i} lands in its own window`);
-    assert.equal(h.attempts[i].at, BASE_WINDOW + (i + 1) * RATE_WINDOW_MS + WINDOW_EDGE_MARGIN_MS, `attempt ${i} fires just past the boundary`);
+  /* Two starts per fixed window after the seeded one, each pair firing back
+     to back just past its boundary. */
+  for (let i = 1; i < 10; i += 1) {
+    const pairWindow = BASE_WINDOW + (Math.floor((i - 1) / 2) + 1) * RATE_WINDOW_MS;
+    assert.equal(windowStartMs(h.attempts[i].at), pairWindow, `attempt ${i} lands in its pair's window`);
+    assert.equal(h.attempts[i].at, pairWindow + WINDOW_EDGE_MARGIN_MS, `attempt ${i} fires just past the boundary`);
   }
   const total = h.attempts[9].at - BASE;
-  assert.ok(total <= 10 * RATE_WINDOW_MS, `10 wallets finish within 10 minutes (took ${total}ms)`);
+  assert.ok(total <= 5 * RATE_WINDOW_MS, `10 wallets finish within 5 minutes (took ${total}ms)`);
   for (const [w, units] of unitsPerWindow(h.spends)) {
     assert.ok(units <= ANONYMOUS_WINDOW_UNITS, `window ${w} stays within budget (${units})`);
   }
@@ -389,11 +416,12 @@ check("queue: an affordable window starts immediately, no artificial delay", () 
 
 check("queue: re-checks the ledger at fire time and never fires doomed", () => {
   const h = makeHarness(BASE, [{ type: "started" }]);
-  h.ledger.recordSpend(10, BASE);
+  /* Two starts already spent this window, so the enqueue defers. */
+  h.ledger.recordSpend(16, BASE);
   h.queue.enqueue([{ key: 0, wallet: "0xa" }]);
   const firstFireAt = h.clock.nextTimerAt();
   assert.equal(firstFireAt, nextWindowStartMs(BASE) + WINDOW_EDGE_MARGIN_MS);
-  /* A manual click or verdict read spends the NEXT window before the timer
+  /* A full 20-row batch pre-check drains the NEXT window before the timer
      fires: the queue must re-wait instead of firing a doomed POST. */
   h.ledger.recordSpend(20, nextWindowStartMs(BASE) + 200);
   h.clock.advanceTo(firstFireAt + 1);
@@ -421,7 +449,7 @@ check("queue: free outcomes advance in the same window without spending", () => 
   assert.equal(h.spends.reduce((sum, s) => sum + s.units, 0), ANONYMOUS_INTAKE_UNITS);
 });
 
-check("queue: exactly 20 units land per started attempt (engine adds nothing on top)", () => {
+check("queue: exactly 8 units land per started attempt (engine adds nothing on top)", () => {
   const h = makeHarness(BASE, [{ type: "started" }]);
   h.queue.enqueue([{ key: 0, wallet: "0xa" }]);
   assert.equal(h.spends.reduce((sum, s) => sum + s.units, 0), ANONYMOUS_INTAKE_UNITS);
@@ -610,8 +638,8 @@ check("batch: fires immediately when the window affords one unit per row", () =>
 
 check("batch: defers behind a spent window and fires just past the boundary", () => {
   const h = makeBatchHarness(BASE, [{ type: "done" }], 10);
-  /* An intake start already drained this window. */
-  h.ledger.recordSpend(ANONYMOUS_INTAKE_UNITS, BASE);
+  /* Two intake starts already took most of this window (16 + 10 > 20). */
+  h.ledger.recordSpend(2 * ANONYMOUS_INTAKE_UNITS, BASE);
   h.run.request();
   assert.equal(h.attempts.length, 0, "no doomed POST into the spent window");
   const waitingPhase = h.lastPhase();
@@ -628,7 +656,7 @@ check("batch: defers behind a spent window and fires just past the boundary", ()
 
 check("batch: re-checks the ledger at fire time and never fires doomed", () => {
   const h = makeBatchHarness(BASE, [{ type: "done" }], 10);
-  h.ledger.recordSpend(ANONYMOUS_INTAKE_UNITS, BASE);
+  h.ledger.recordSpend(2 * ANONYMOUS_INTAKE_UNITS, BASE);
   h.run.request();
   const firstFireAt = h.clock.nextTimerAt();
   /* A manual click or verdict read spends the NEXT window before the timer
@@ -644,7 +672,7 @@ check("batch: re-checks the ledger at fire time and never fires doomed", () => {
 
 check("batch: the gate re-reads the row count so an edited list re-prices itself", () => {
   const h = makeBatchHarness(BASE, [{ type: "done" }], 10);
-  h.ledger.recordSpend(ANONYMOUS_INTAKE_UNITS, BASE);
+  h.ledger.recordSpend(2 * ANONYMOUS_INTAKE_UNITS, BASE);
   h.run.request();
   const firstFireAt = h.clock.nextTimerAt();
   /* Foreign spend leaves 4 units of room in the next window... */
@@ -686,7 +714,7 @@ check("batch: settles to manual after the initial try plus MAX_RATE_RETRIES re-p
 
 check("batch: cancel stops the countdown and ignores late reports", () => {
   const h = makeBatchHarness(BASE, [], 10);
-  h.ledger.recordSpend(ANONYMOUS_INTAKE_UNITS, BASE);
+  h.ledger.recordSpend(ANONYMOUS_WINDOW_UNITS, BASE);
   h.run.request();
   assert.equal(h.clock.pendingCount(), 1);
   h.run.cancel();
@@ -729,7 +757,7 @@ check("batch: requests while a POST is in flight are ignored; a fresh request af
 /* Interleaving: every surface shares one honest window              */
 /* ---------------------------------------------------------------- */
 
-await checkAsync("interleaving: batch, intake starts and in-flight reads never overdraw a window", async () => {
+await checkAsync("interleaving: reads, paired starts and a deferred batch share windows without overdraw", async () => {
   const clock = makeClock(BASE_WINDOW);
   const ledger = new RateBudgetLedger();
   const spends = [];
@@ -751,20 +779,23 @@ await checkAsync("interleaving: batch, intake starts and in-flight reads never o
     },
     onUpdate: () => {}
   });
-  /* A verdict read is in flight when "Index all" is clicked: the held unit
-     makes the 20-unit start unaffordable, so the queue defers instead of
-     racing the read into the same window — the exact edge that used to
-     produce back-to-back 429s. */
+  /* A verdict read is in flight when "Index all" is clicked: at the 8-unit
+     price the held unit no longer starves the queue — two starts fire
+     beside it (1 + 8 + 8 <= 20) and only the third defers. The old 20-unit
+     price turned this exact moment into a full-minute priority inversion. */
   await withReservedUnits(ledger, DECISION_READ_UNITS, async () => {
     queue.enqueue([
       { key: 0, wallet: "0xa" },
-      { key: 1, wallet: "0xb" }
+      { key: 1, wallet: "0xb" },
+      { key: 2, wallet: "0xc" }
     ]);
-    assert.equal(queueAttempts.length, 0, "start deferred behind the in-flight read");
+    assert.equal(queueAttempts.length, 2, "two starts fit beside the in-flight read");
   });
   ledger.recordSpend(DECISION_READ_UNITS, clock.now());
-  /* A 10-row batch requested in the same window still fits (1 + 10 <= 20)
-     and fires immediately without disturbing the queued starts. */
+  /* Verdict reads keep landing in the same window the starts used. */
+  assert.equal(ledger.msUntilAffordable(DECISION_READ_UNITS, clock.now()), 0);
+  ledger.recordSpend(DECISION_READ_UNITS, clock.now());
+  /* A 10-row batch requested now cannot fit (18 + 10 > 20) and defers... */
   const batchAttempts = [];
   const run = createBatchRun({
     ledger,
@@ -780,20 +811,20 @@ await checkAsync("interleaving: batch, intake starts and in-flight reads never o
     onUpdate: () => {}
   });
   run.request();
+  assert.equal(batchAttempts.length, 0, "18 spent leaves no room for 10 rows");
+  /* ...into the SAME next window as the deferred third start: neither
+     pushes the other a full minute anymore (8 + 10 <= 20). */
+  clock.advanceTo(BASE_WINDOW + RATE_WINDOW_MS + WINDOW_EDGE_MARGIN_MS + 1_000);
+  assert.equal(queueAttempts.length, 3);
+  assert.equal(queueAttempts[2].at, BASE_WINDOW + RATE_WINDOW_MS + WINDOW_EDGE_MARGIN_MS);
   assert.equal(batchAttempts.length, 1);
-  assert.equal(batchAttempts[0], BASE_WINDOW);
-  /* One more read still fits this window (11 + 1 <= 20). */
-  await withReservedUnits(ledger, DECISION_READ_UNITS, async () => {
-    assert.ok(ledger.msUntilAffordable(ANONYMOUS_INTAKE_UNITS, clock.now()) > 0, "starts stay deferred");
-  });
-  ledger.recordSpend(DECISION_READ_UNITS, clock.now());
-  /* The two intake starts then take one window each. */
-  clock.advanceTo(BASE_WINDOW + 4 * RATE_WINDOW_MS);
-  assert.equal(queueAttempts.length, 2);
-  assert.equal(queueAttempts[0].at, BASE_WINDOW + RATE_WINDOW_MS + WINDOW_EDGE_MARGIN_MS);
-  assert.equal(queueAttempts[1].at, BASE_WINDOW + 2 * RATE_WINDOW_MS + WINDOW_EDGE_MARGIN_MS);
+  assert.equal(batchAttempts[0], BASE_WINDOW + RATE_WINDOW_MS + WINDOW_EDGE_MARGIN_MS, "batch shares the window with the third start");
+  /* Still inside the shared window: a verdict read remains affordable
+     (8 + 10 + 1 <= 20). */
+  assert.equal(ledger.msUntilAffordable(DECISION_READ_UNITS, clock.now()), 0);
   const perWindow = unitsPerWindow(spends);
-  assert.equal(perWindow.get(BASE_WINDOW), 12, "reads plus batch share the first window");
+  assert.equal(perWindow.get(BASE_WINDOW), 2 * ANONYMOUS_INTAKE_UNITS + 2 * DECISION_READ_UNITS, "two starts plus two reads share the first window");
+  assert.equal(perWindow.get(BASE_WINDOW + RATE_WINDOW_MS), ANONYMOUS_INTAKE_UNITS + 10, "third start and the batch share the second window");
   for (const [w, units] of perWindow) {
     assert.ok(units <= ANONYMOUS_WINDOW_UNITS, `window ${w} stays within budget (${units})`);
   }
@@ -813,7 +844,31 @@ check("source: BatchCheckPanel drops the re-run dead end and gains the verdict l
 check("source: single check drops the Re-check needed dead end", () => {
   const src = readFileSync(new URL("../components/KyroCheckClient.tsx", import.meta.url), "utf8");
   assert.ok(!src.includes("Re-check needed"), "old dead-end error removed");
-  assert.ok(src.includes("one wallet per minute"), "honest pacing copy present");
+  assert.ok(src.includes("two wallets per minute"), "honest pacing copy present");
+  assert.ok(!src.includes("one wallet per minute"), "stale one-per-minute copy gone");
+});
+
+check("source: client price constants mirror the published contract in lockstep", () => {
+  /* The reprice only works if both sides move together: the hosted route
+     charges 8 units anonymously and the client ledger mirrors exactly that
+     against the same 20-unit window. The route itself is not in this
+     repository, so the published plan ladder and the spec stand in for it. */
+  const planSrc = readFileSync(new URL("../lib/portal-plans.ts", import.meta.url), "utf8");
+  assert.ok(planSrc.includes("unitsPerMinute: 20"), "anonymous window is 20 units per minute");
+  assert.equal(ANONYMOUS_INTAKE_UNITS, 8, "client mirror matches the published price");
+  assert.equal(ANONYMOUS_WINDOW_UNITS, 20, "client mirror matches the published window");
+  /* Published contract surfaces move in the same lockstep: the spec, the
+     SDK types generated from it and the generated API-reference page must
+     not carry the old 20-unit intake price. (The window is still 20 units
+     per minute — only the "anonymously" price phrasings are guarded.) */
+  const stalePrice = /20 (?:rate )?units anonymously/;
+  const specSrc = readFileSync(new URL("../public/kyro-openapi.yaml", import.meta.url), "utf8");
+  assert.ok(!stalePrice.test(specSrc), "spec carries no stale 20-unit intake price");
+  assert.ok(specSrc.includes("8 rate units anonymously"), "spec names the 8-unit price");
+  const sdkTypesSrc = readFileSync(new URL("../sdk/typescript/src/generated/openapi.ts", import.meta.url), "utf8");
+  assert.ok(!stalePrice.test(sdkTypesSrc), "generated SDK types carry no stale 20-unit intake price");
+  const apiRefSrc = readFileSync(new URL("../docs-site/content/docs/api-reference/intakeWallet.mdx", import.meta.url), "utf8");
+  assert.ok(!stalePrice.test(apiRefSrc), "generated API-reference page carries no stale 20-unit intake price");
 });
 
 check("source: batch pre-check is paced and every read holds its unit in flight", () => {

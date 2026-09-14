@@ -22,7 +22,7 @@ Claiming a username grants no points. A fresh wallet with no indexed activity, n
 | Trust propagation | 5 | A tightly capped signal from verified trust edges. Network influence cannot outweigh wallet behavior. |
 | Risk penalty | up to -10 | Applied only from supported anomaly evidence or excessive repeated-pair concentration. |
 
-For the bucket-by-bucket breakdown of how points accrue, including sub-signals, verification rules and the risk penalty, see [Score model details](/docs/reputation-scores/score-model-details).
+For the bucket-by-bucket breakdown of how points accrue, including sub-signals, verification rules and the risk penalty, see [Score model details](/reputation-scores/score-model-details).
 
 ## Score stability
 
@@ -30,6 +30,6 @@ The same persisted evidence always produces the same score. A refresh commits at
 
 ## Reading scores over the API
 
-`GET /api/v1/score/{wallet}` returns the committed score with its component breakdown, chain coverage and freshness metadata. See [getScore](/docs/api-reference/getScore) in the API reference.
+`GET /api/v1/score/{wallet}` returns the committed score with its component breakdown, chain coverage and freshness metadata. See [getScore](/api-reference/getScore) in the API reference.
 
-The [Decision API](/docs/decision-api) consumes the same evidence and adds verdict semantics on top. Wallets Kyro has not indexed yet get a conservative baseline verdict instead of a guessed score.
+The [Decision API](/decision-api) consumes the same evidence and adds verdict semantics on top. Wallets Kyro has not indexed yet get a conservative baseline verdict instead of a guessed score.

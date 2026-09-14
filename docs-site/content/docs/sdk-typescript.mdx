@@ -1,6 +1,6 @@
 ---
 title: TypeScript SDK
-description: First-party TypeScript client for the Kyro API. Typed methods for all 9 operations, a shared error model and rate limit metadata.
+description: First-party TypeScript client for the Kyro API. Typed methods for all ten operations, a shared error model and rate limit metadata.
 ---
 
 The TypeScript SDK wraps the v1 API so you can integrate counterparty decisions without hand-writing fetch calls. It has zero runtime dependencies, runs in Node 18.17+ and modern browsers and ships both ESM and CJS builds. Types are generated from the published OpenAPI spec, so the SDK surface matches the API contract exactly.
@@ -23,7 +23,7 @@ const kyro = new Kyro({
 });
 ```
 
-Every endpoint works anonymously: omit `apiKey` and you get the anonymous rate budget (20 units per minute). A key raises the budget to its plan. Keys are server-side only; a key shipped to a browser is handed to every visitor.
+Nine of the ten operations work anonymously: omit `apiKey` and you get the anonymous rate budget (20 units per minute). A key raises the budget to its plan and is required for `kyro.interactionGraph.refresh`. Keys are server-side only; a key shipped to a browser is handed to every visitor.
 
 The constructor also accepts `baseUrl`, `timeoutMs` (default 30000), a custom `fetch` implementation and an `onRateLimit` hook.
 
@@ -50,13 +50,14 @@ A valid wallet Kyro has not scored answers with a conservative baseline instead 
 | `kyro.profile.get(username)` | `GET /api/v1/profile/{username}` |
 | `kyro.trust.get(wallet)` | `GET /api/v1/trust/{wallet}` |
 | `kyro.interactionGraph.get(wallet, { limit, cursor })` | `GET /api/v1/interaction-graph/{wallet}` |
+| `kyro.interactionGraph.refresh(wallet)` (key required) | `POST /api/v1/interaction-graph/{wallet}/refresh` |
 | `kyro.decisions.check(wallet, { useCase })` | `GET /api/v1/decision/{wallet}` |
 | `kyro.decisions.batch(inputs, { useCase })` | `POST /api/v1/decision/batch` |
 | `kyro.receipts.create({ wallet or username, useCase })` | `POST /api/v1/decision-receipts` |
 | `kyro.receipts.get(id)` | `GET /api/v1/decision-receipts/{id}` |
 | `kyro.intake.start(wallet)` | `POST /api/v1/intake/{wallet}` |
 
-Each method returns the unwrapped `data` payload and takes an optional trailing `{ signal, timeoutMs }`. The [response envelope](/docs/response-envelope) is handled for you: `ok: false` becomes a thrown error.
+Each method returns the unwrapped `data` payload and takes an optional trailing `{ signal, timeoutMs }`. The [response envelope](/response-envelope) is handled for you: `ok: false` becomes a thrown error.
 
 ## Screen a list
 
@@ -72,7 +73,7 @@ for (const row of batch.results) {
 }
 ```
 
-Unique rows are capped by plan: 10 anonymous, 50 developer, 250 pro, 500 partner by default. A batch of N unique rows costs N rate units; size-rejected batches cost nothing. See [batch checks](/docs/batch-checks).
+Unique rows are capped by plan: 10 anonymous, 50 developer, 250 pro, 500 partner by default. A batch of N unique rows costs N rate units; size-rejected batches cost nothing. See [batch checks](/batch-checks).
 
 ## Wallets Kyro has not seen yet
 
@@ -90,7 +91,7 @@ if (intake.status !== "already_indexed") {
 const decision = await kyro.decisions.check(wallet, { useCase: "payment" });
 ```
 
-`intake.start` is idempotent by state: `already_indexed` answers with no work done, `indexing` joins an in-flight scan for free and `started` begins a new scan for 8 rate units anonymously or 5 with an API key. See [intake](/docs/intake).
+`intake.start` is idempotent by state: `already_indexed` answers with no work done, `indexing` joins an in-flight scan for free and `started` begins a new scan for 8 rate units anonymously or 5 with an API key. See [intake](/intake).
 
 ## Handle errors
 

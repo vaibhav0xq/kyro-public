@@ -2,9 +2,24 @@
 
 Notable changes to the public Kyro repository. The hosted service ships continuously; this file tracks what is published here.
 
-## Unreleased
+## v1.1.0 - 2026-09-14
 
-Full refresh of the public mirror around the hosted Kyro platform.
+Sync of the public surface with the hosted service as it stands before the Arc mainnet launch.
+
+- Arc network registry: `lib/arc-chains.ts` is now part of the mirror. It knows Arc Testnet and Arc mainnet, keeps testnet primary until the hosted service is switched and fails closed on a partially configured mainnet. Explorer links resolve per chain through it.
+- Kyro Console: the header, landing page and developer page now link to [console.thekyro.co](https://console.thekyro.co), the hosted organization surface for plans, keys and usage. The console itself is not mirrored.
+- Developer page: quickstart for the published SDK, a batch decision example and a pointer to the [kyro-devkit](https://github.com/vaibhav0xq/kyro-devkit) repository.
+- Interaction graph: per-counterparty native value (exact native-unit decimal strings) in the OpenAPI contract, the generated SDK types and the API reference. `capabilities.value` is now true.
+- Pricing page rendered in the marketing shell, plan copy refreshed; the plan ladder published here gains `refreshStartsPerDay`.
+- App surface: error and not found pages, `robots.txt` and `sitemap.xml`, the current check, landing, attestation and dashboard surfaces.
+- Docs site: source restructured under a route group, new pages for safe integration, privacy, terms and the interaction graph endpoints, brand icons.
+- Terms and privacy now live on the docs site; `/terms` and `/privacy` redirect there. The repository copies (`TERMS.md`, `PRIVACY.md`) carry the Aug 14, 2026 versions.
+- Next.js updated to 15.5.25.
+- Offline test suite updated for the repriced anonymous intake (8 units per start within the 20 unit window).
+
+## v1.0.0 - 2026-08-14
+
+Full refresh of the public mirror around the hosted Kyro platform. The app surface was synced again with the hosted service on 2026-08-27.
 
 - Replaced the legacy full app mirror with a curated surface: the current app frontend, client safe libraries, the frozen v1 OpenAPI contract with its PDF edition, the TypeScript SDK, the docs site source and runnable API examples.
 - Server internals (API routes, the scoring and decision pipeline, data providers and persistence) now run only in the hosted service and are no longer mirrored here.

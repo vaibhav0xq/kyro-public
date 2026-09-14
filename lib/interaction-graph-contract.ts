@@ -2,22 +2,24 @@ export const INTERACTION_GRAPH_DEFAULT_LIMIT = 25;
 export const INTERACTION_GRAPH_MAX_LIMIT = 50;
 
 /* C1b: per-counterparty counts, direction and recency are read from the
-   persisted C1a counterparty stats and exposed per node. Native value is
-   tracked in storage but stays withheld (stored wei never serializes) and
-   asset details remain unsupported — both flags stay literal false until
-   their own approved release. */
+   persisted C1a counterparty stats and exposed per node. C1b-s3 adds
+   native value as exact native-unit decimal strings converted from the
+   stored wei — the raw wei strings themselves still never serialize.
+   Asset details remain unsupported and stay literal false until their
+   own approved release. */
 export const INTERACTION_GRAPH_CAPABILITIES = {
   perCounterpartyTransactionCount: true,
   direction: true,
   firstInteractionAt: true,
   lastInteractionAt: true,
-  value: false,
+  value: true,
   assetDetails: false
 } as const;
 
 /* Persisted entry shape written by C1a (lib/counterparty-stats.ts):
    {a,tx,in,out,first,last,vin,vout,capped}. vin/vout ride along in
-   storage but MUST never reach a public payload in C1b. */
+   storage as raw base-10 wei strings; public payloads only ever carry
+   the exact converted native-unit strings — raw wei never serializes. */
 export type StoredCounterpartyStatsEntry = {
   a: string;
   tx: number;
@@ -30,18 +32,55 @@ export type StoredCounterpartyStatsEntry = {
   capped: boolean;
 };
 
+/* C1b-s3: chainId-keyed native currency table, declared in the canonical
+   chain order (Ethereum, Base, Arbitrum, Polygon, BNB Smart Chain).
+   Chains sharing a native currency pool into one symbol bucket (ETH),
+   and the declaration order fixes the deterministic symbol order of
+   every emitted value array (ETH, then POL, then BNB today). Arc is
+   deliberately absent: Arc evidence is aggregate-only and never
+   contributes counted stats. */
+export const NATIVE_CURRENCY: ReadonlyArray<{ chainId: number; symbol: string; decimals: number }> = [
+  { chainId: 1, symbol: "ETH", decimals: 18 },
+  { chainId: 8453, symbol: "ETH", decimals: 18 },
+  { chainId: 42161, symbol: "ETH", decimals: 18 },
+  { chainId: 137, symbol: "POL", decimals: 18 },
+  { chainId: 56, symbol: "BNB", decimals: 18 }
+];
+
+const WEI_PER_NATIVE_UNIT = BigInt("1000000000000000000"); // 10^18 — every mapped chain uses 18 decimals
+const ZERO_WEI = BigInt(0);
+
+/* C1b-s3 lossless conversion law: stored wei digit strings are summed as
+   BigInt and divided by 10^18 EXACTLY — the float path is banned because
+   provider-scale wei exceeds 2^53. Output grammar is
+   /^(0|[1-9]\d*)(\.\d+)?$/: trailing zeros trimmed, plain "0" for zero. */
+export function weiToNativeString(wei: bigint): string {
+  if (wei < ZERO_WEI) throw new RangeError("weiToNativeString requires a non-negative wei amount.");
+  const whole = wei / WEI_PER_NATIVE_UNIT;
+  const remainder = wei % WEI_PER_NATIVE_UNIT;
+  if (remainder === ZERO_WEI) return whole.toString();
+  const fraction = remainder.toString().padStart(18, "0").replace(/0+$/, "");
+  return `${whole.toString()}.${fraction}`;
+}
+
+export type CounterpartyValueEntry = { symbol: string; in: string; out: string };
+
 /* Public per-node metrics: the ONLY per-counterparty evidence C1b exposes.
-   The serialized key set is contract-frozen by the ig-metrics gate. */
+   The serialized key set is contract-frozen by the ig-metrics gate.
+   value is REQUIRED and non-empty whenever metrics is non-null — one
+   entry per contributing native currency, exact native-unit strings. */
 export type CounterpartyNodeMetrics = {
   transactionCount: { total: number; in: number; out: number };
   firstInteractionAt: string | null;
   lastInteractionAt: string | null;
   lowerBound: boolean;
   basis: { counted: number; pending: number; unavailable: number };
+  value: CounterpartyValueEntry[];
 };
 
 type MetricsContribution = {
   chain: string;
+  chainId: number;
   captured: boolean;
   entry: StoredCounterpartyStatsEntry | null;
 };
@@ -87,12 +126,22 @@ function readStoredIso(value: unknown): { ok: true; iso: string | null } | { ok:
   return { ok: false };
 }
 
+/* C1b-s3 wei discipline: the writer persists vin/vout as base-10 digit
+   strings. An absent value is writer-tolerant "0"; a PRESENT value that
+   is not a digit string is corruption and drops the whole entry — a
+   counted entry must never contribute unparseable value evidence. */
+function readStoredWei(value: unknown): string | null {
+  if (value === null || value === undefined) return "0";
+  return typeof value === "string" && /^\d+$/.test(value) ? value : null;
+}
+
 /* Tolerant jsonb reader for the persisted stats column. A malformed WHOLE
    value reads as "not captured" (null); a malformed or law-breaking ENTRY
    is dropped so its address falls back to the pending state — absence must
    never fabricate zeros. Entry validity: EVM-shaped address, non-negative
-   integer counts with in + out === tx, and timestamps that are each null
-   or parsable with first <= last. */
+   integer counts with in + out === tx, timestamps that are each null or
+   parsable with first <= last, and vin/vout that are absent or base-10
+   digit strings. */
 export function asCounterpartyStats(value: unknown): StoredCounterpartyStatsEntry[] | null {
   const raw = Array.isArray(value)
     ? value
@@ -119,6 +168,9 @@ export function asCounterpartyStats(value: unknown): StoredCounterpartyStatsEntr
     if (first.iso !== null && last.iso !== null && Date.parse(first.iso) > Date.parse(last.iso)) {
       continue; // reversed bounds are corruption, never a countable entry
     }
+    const vin = readStoredWei(entry.vin);
+    const vout = readStoredWei(entry.vout);
+    if (vin === null || vout === null) continue; // present-but-corrupt wei: drop to pending
     entries.push({
       a: entry.a,
       tx: entry.tx,
@@ -126,8 +178,8 @@ export function asCounterpartyStats(value: unknown): StoredCounterpartyStatsEntr
       out: entry.out,
       first: first.iso,
       last: last.iso,
-      vin: typeof entry.vin === "string" ? entry.vin : "0",
-      vout: typeof entry.vout === "string" ? entry.vout : "0",
+      vin,
+      vout,
       capped: entry.capped === true
     });
   }
@@ -137,7 +189,12 @@ export function asCounterpartyStats(value: unknown): StoredCounterpartyStatsEntr
 /* Node-level merge across a counterparty's contributing chains:
    counts sum, first = earliest, last = latest, capped ORs into
    lowerBound. counted === 0 yields null — the node has no countable
-   evidence yet (UI distinguishes pending vs Arc-only unavailable). */
+   evidence yet (UI distinguishes pending vs Arc-only unavailable).
+   C1b-s3: counted evidence also pools native value per currency symbol
+   (BigInt-exact wei sums, converted once at the end). FAIL CLOSED: a
+   counted non-Arc contribution with an unmapped chainId throws —
+   publishing counted metrics while silently dropping its value would
+   be a lie. */
 export function mergeCounterpartyMetrics(contributions: MetricsContribution[]): CounterpartyNodeMetrics | null {
   let counted = 0;
   let pending = 0;
@@ -148,6 +205,7 @@ export function mergeCounterpartyMetrics(contributions: MetricsContribution[]): 
   let capped = false;
   let first: string | null = null;
   let last: string | null = null;
+  const buckets = new Map<string, { in: bigint; out: bigint; order: number }>();
   for (const contribution of contributions) {
     if (contribution.captured && contribution.entry) {
       counted += 1;
@@ -161,6 +219,22 @@ export function mergeCounterpartyMetrics(contributions: MetricsContribution[]): 
       if (contribution.entry.last && (!last || Date.parse(contribution.entry.last) > Date.parse(last))) {
         last = contribution.entry.last;
       }
+      /* Arc keeps its name-based detector and contributes nothing to
+         value (Arc stats are permanently null, so a counted Arc entry
+         cannot occur from persisted data — this guard is belt and
+         suspenders, not a policy). */
+      if (!isArcInteractionChain(contribution.chain)) {
+        const currencyIndex = NATIVE_CURRENCY.findIndex((currency) => currency.chainId === contribution.chainId);
+        if (currencyIndex === -1) {
+          throw new Error(`Interaction value contract violation: counted contribution on "${contribution.chain}" (chainId ${contribution.chainId}) has no native currency mapping.`);
+        }
+        const currency = NATIVE_CURRENCY[currencyIndex];
+        const bucket = buckets.get(currency.symbol) ?? { in: ZERO_WEI, out: ZERO_WEI, order: currencyIndex };
+        bucket.in += BigInt(contribution.entry.vin);
+        bucket.out += BigInt(contribution.entry.vout);
+        bucket.order = Math.min(bucket.order, currencyIndex);
+        buckets.set(currency.symbol, bucket);
+      }
     } else if (!contribution.captured && isArcInteractionChain(contribution.chain)) {
       unavailable += 1;
     } else {
@@ -171,12 +245,26 @@ export function mergeCounterpartyMetrics(contributions: MetricsContribution[]): 
     }
   }
   if (counted === 0) return null;
+  /* Deterministic symbol order: canonical chain order of each symbol's
+     first contributing chain. True zero stays a REQUIRED explicit
+     {symbol,"0","0"} entry — the presence law forbids an empty array on
+     non-null metrics. */
+  const value = Array.from(buckets, ([symbol, bucket]) => ({
+    order: bucket.order,
+    entry: { symbol, in: weiToNativeString(bucket.in), out: weiToNativeString(bucket.out) }
+  }))
+    .sort((a, b) => a.order - b.order)
+    .map((item) => item.entry);
+  if (value.length === 0) {
+    throw new Error("Interaction value contract violation: counted evidence produced no native value entry.");
+  }
   return {
     transactionCount: { total, in: inbound, out: outbound },
     firstInteractionAt: first,
     lastInteractionAt: last,
     lowerBound: capped || pending > 0 || unavailable > 0,
-    basis: { counted, pending, unavailable }
+    basis: { counted, pending, unavailable },
+    value
   };
 }
 
@@ -237,6 +325,7 @@ export function mergeInteractionCounterparties(walletAddress: string, chains: Co
         const lookup = entryLookups[index];
         existing.contributions.push({
           chain: chain.chain,
+          chainId: chain.chainId,
           captured: lookup !== null,
           entry: lookup?.get(wallet) ?? null
         });

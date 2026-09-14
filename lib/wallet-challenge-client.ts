@@ -11,7 +11,8 @@ export type WalletChallengePurpose =
   | "username-claim"
   | "profile-setup"
   | "portal-login"
-  | "portal-admin-action";
+  | "portal-admin-action"
+  | "attestation-submit";
 
 export type WalletChallengeSignature = {
   signature: string;

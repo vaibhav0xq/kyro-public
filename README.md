@@ -9,7 +9,7 @@
 Kyro is a wallet intelligence and reputation platform for pre-transaction decisions.
 Ask one question: should you transact with this wallet right now. Allow, caution or block, built from evidence and honest about coverage.
 
-[Website](https://www.thekyro.co) · [Live check](https://www.thekyro.co/check) · [Docs](https://docs.thekyro.co) · [API spec](./public/kyro-openapi.yaml) · [SDK](./sdk/typescript) · [Examples](./examples) · [Release](https://github.com/vaibhav0xq/kyro-public/releases/latest) · [X](https://x.com/KyroIdentity)
+[Website](https://www.thekyro.co) · [Live check](https://www.thekyro.co/check) · [Console](https://console.thekyro.co) · [Docs](https://docs.thekyro.co) · [API spec](./public/kyro-openapi.yaml) · [SDK](./sdk/typescript) · [Devkit](https://github.com/vaibhav0xq/kyro-devkit) · [Examples](./examples) · [Release](https://github.com/vaibhav0xq/kyro-public/releases/latest) · [X](https://x.com/KyroIdentity)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-2b2b28?style=flat-square&labelColor=8a8578)](./LICENSE)
 [![OpenAPI v1](https://img.shields.io/badge/OpenAPI-v1-2b2b28?style=flat-square&labelColor=8a8578)](./public/kyro-openapi.yaml)
@@ -21,20 +21,21 @@ Ask one question: should you transact with this wallet right now. Allow, caution
 
 ---
 
-![A completed counterparty check on the live console](public/screenshots/readme/check-verdict.png)
+![A completed counterparty check on the live check workbench](public/screenshots/readme/check-verdict.png)
 
-<p align="center"><sub>A completed check on the live console: verdict, recommended limit and reason codes, with the evidence and coverage tabs the verdict was built from. The wallet shown is a public example wallet.</sub></p>
+<p align="center"><sub>A completed check on the live check workbench: verdict, recommended limit and reason codes, with the evidence and coverage tabs the verdict was built from. The wallet shown is a public example wallet.</sub></p>
 
-Before you pay, escrow, lend to or onboard a wallet, Kyro answers one question: should you transact with this counterparty right now. The check is the front door. Underneath it is a wallet intelligence layer: indexed on-chain history across supported chains, a trust graph built from attestations between wallets and reputation evidence carried by every Kyro identity. Every check returns an allow, caution or block verdict with machine readable reason codes, a recommended USDC limit and the evidence rows the verdict was built on. Verdicts are deterministic and conservative by design: missing evidence never counts in a wallet's favor; it shows up as reduced coverage instead.
+Before you pay, escrow, lend to or onboard a wallet, Kyro answers one question: should you transact with this counterparty right now. The check is the front door. Underneath it is a wallet intelligence layer: indexed onchain history across supported chains, a trust graph built from attestations between wallets and reputation evidence carried by every Kyro identity. Every check returns an allow, caution or block verdict with machine readable reason codes, a recommended USDC limit and the evidence rows the verdict was built on. Verdicts are deterministic and conservative by design: missing evidence never counts in a wallet's favor; it shows up as reduced coverage instead.
 
 ## What Kyro does
 
-- **Wallet intelligence.** Kyro indexes a wallet's on-chain history across supported chains into evidence: activity, counterparties and longevity, every row tied to where it came from.
+- **Wallet intelligence.** Kyro indexes a wallet's onchain history across supported chains into evidence: activity, counterparties and longevity, every row tied to where it came from.
 - **Reputation evidence.** Wallets claim a Kyro username, build a trust graph through attestations and carry a scored reputation across chains. Scores summarize evidence; they never replace it.
 - **Counterparty check workbench** at [thekyro.co/check](https://www.thekyro.co/check). Paste a wallet or username, pick a use case and read the verdict with the evidence and coverage behind it. No account needed.
 - **Decision API.** Anonymous access on every endpoint; API keys raise the rate budget. One `GET` call returns the verdict, reasons, limit, evidence and freshness.
 - **Decision receipts.** Immutable, shareable snapshots of a verdict: proof of what Kyro said and when.
 - **Batch screening** for payroll runs, grant payouts, escrow batches and allowlists.
+- **Kyro Console** at [console.thekyro.co](https://console.thekyro.co): the organization surface for API access, with plans, keys and usage in one place. It runs only in the hosted service.
 
 ## How a verdict is made
 
@@ -77,6 +78,14 @@ Three things produce every verdict, all of them visible in the product:
 
 The engine behind the API (the scoring pipeline, decision rules, data providers and persistence) runs in the hosted service and is not part of this repository. Everything here builds and runs against the hosted public API.
 
+The TypeScript SDK is also developed in the open at [kyro-devkit](https://github.com/vaibhav0xq/kyro-devkit), together with an agent gate example, the spec check and the release tooling. The copy under `sdk/typescript/` tracks the published package.
+
+## Arc network status
+
+Kyro reads Arc through a small client-safe registry, [`lib/arc-chains.ts`](./lib/arc-chains.ts), which knows both Arc Testnet and Arc mainnet. Today the primary network is Arc Testnet and the mainnet path is dormant. Activation is an environment change on the hosted service, not a code change: setting any mainnet variable makes mainnet primary. A partially configured mainnet fails closed instead of falling back to testnet. Evidence stays tagged by chain, so testnet rows never count as mainnet evidence after the switch.
+
+The code is mainnet ready. The live checks against Arc mainnet happen at the mainnet launch. This README will state the network status once they have passed.
+
 ## Run the app locally
 
 Node.js 20 or later.
@@ -86,7 +95,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. API calls are proxied to the hosted service, so the check workbench and receipt pages work out of the box. Set `KYRO_API_ORIGIN` to point the surface at a different deployment. Wallet bound flows such as claiming a username talk to the live service and follow the same rules as the website. Pages for public profiles and the wallet directory render only on the hosted deployment.
+Open `http://localhost:3000`. API calls are proxied to the hosted service, so the check workbench and receipt pages work out of the box. Set `KYRO_API_ORIGIN` to point the surface at a different deployment. Wallet bound flows such as claiming a username talk to the live service and follow the same rules as the website. Public profiles, the wallet directory and the console render only on the hosted deployment.
 
 ## Call the API
 
@@ -114,6 +123,7 @@ The SDK wraps all ten v1 operations with typed methods, a shared error model and
 ```bash
 npm run typecheck
 npm run test:intake-pacing
+npm run build
 ```
 
 The SDK and the docs site are separate packages with their own commands, documented in their READMEs.

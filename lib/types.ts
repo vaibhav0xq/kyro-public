@@ -111,6 +111,9 @@ export type InteractionGraphNodeMetrics = {
   lastInteractionAt: string | null;
   lowerBound: boolean;
   basis: { counted: number; pending: number; unavailable: number };
+  /* C1b-s3: REQUIRED non-empty when metrics is non-null — exact
+     native-unit decimal strings per contributing native currency. */
+  value: Array<{ symbol: string; in: string; out: string }>;
 };
 
 export type InteractionGraphNode = {
@@ -172,7 +175,7 @@ export type InteractionGraph = {
     direction: true;
     firstInteractionAt: true;
     lastInteractionAt: true;
-    value: false;
+    value: true;
     assetDetails: false;
   };
   explanations: string[];
@@ -191,6 +194,9 @@ export type WalletActivitySnapshot = {
   activityFrequency: number;
   transferCount: number;
   evidenceVersion?: string | null;
+  /* Dual-chain: Arc network that produced this snapshot (chain_key column;
+     null = row written before the migration, i.e. testnet-era). */
+  chainKey?: string | null;
   contractInteractionCount: number;
   indexerSource: string;
   calculatedScore: number;
@@ -259,6 +265,10 @@ export type TrustEdge = {
   trustWeight: number;
   reciprocal: boolean;
   sharedCounterpartyCount: number;
+  /* Dual-chain: Arc network whose evidence last projected this edge
+     (chain_key column; null = projected before the migration, i.e.
+     testnet-era). */
+  chainKey?: string | null;
   createdAt: string | null;
   updatedAt: string | null;
 };

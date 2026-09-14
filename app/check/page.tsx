@@ -5,7 +5,8 @@ import { KyroCheckClient } from "@/components/KyroCheckClient";
 export const metadata: Metadata = {
   title: "Counterparty Check | Kyro",
   description:
-    "Enter a wallet or Kyro username, pick what you're about to do and get Kyro's verdict: allow, caution or block, with the evidence behind it."
+    "Enter a wallet or Kyro username, pick what you're about to do and get Kyro's verdict: allow, caution or block, with the evidence behind it.",
+  alternates: { canonical: "/check" }
 };
 
 export default function CheckPage() {

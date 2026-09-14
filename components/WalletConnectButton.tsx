@@ -85,10 +85,15 @@ function isTimeoutError(error: unknown) {
 
 export function WalletConnectButton({
   onConnect,
-  compact = false
+  compact = false,
+  tone = "default"
 }: {
   onConnect?: (wallet: string) => void;
   compact?: boolean;
+  /* "quiet" is the public marketing header, where "Open console" is the one
+     filled button: the signed-out control becomes a hairline bone outline
+     instead of the dark secondary. Connected state is the same in both tones. */
+  tone?: "default" | "quiet";
 }) {
   const router = useRouter();
   const [wallet, setWallet] = useState("");
@@ -382,7 +387,14 @@ export function WalletConnectButton({
           <span className="h-2.5 w-2.5 rounded-full bg-emerald-300 shadow-none" />
           <span className="truncate">{shortenAddress(wallet)}</span>
         </span>
-        <span className="hidden rounded-[2px] border border-white/[0.08] bg-white/[0.03] px-3.5 py-2 text-xs font-bold text-slate-300 sm:inline-flex">
+        {/* Status pill stays out of the compact header variant: with the console
+            link beside the wallet controls it no longer fits on one row at
+            laptop widths, and the green address chip already signals connected. */}
+        <span
+          className={`rounded-[2px] border border-white/[0.08] bg-white/[0.03] px-3.5 py-2 text-xs font-bold text-slate-300 ${
+            compact ? "hidden" : "hidden sm:inline-flex"
+          }`}
+        >
           {verified ? "Signature verified" : "Wallet connected"}
         </span>
         <button
@@ -401,9 +413,11 @@ export function WalletConnectButton({
       <button
         type="button"
         onClick={openWalletPicker}
-        className={`arc-button-secondary inline-flex w-full items-center justify-center gap-2.5 font-extrabold text-emerald-100 ${
-          compact ? "px-4 py-2.5 text-sm sm:py-2 lg:w-auto" : "px-5 py-3 text-base"
-        }`}
+        className={`inline-flex w-full items-center justify-center gap-2.5 ${
+          tone === "quiet"
+            ? "rounded-[2px] border border-linec bg-bone font-semibold text-ink transition-colors duration-150 hover:border-ink"
+            : "arc-button-secondary font-extrabold text-emerald-100"
+        } ${compact ? "px-4 py-2.5 text-sm sm:py-2 lg:w-auto" : "px-5 py-3 text-base"}`}
       >
         <span className="h-2.5 w-2.5 rounded-full bg-slate-500" />
         {connecting ? "Connecting..." : "Connect Wallet"}

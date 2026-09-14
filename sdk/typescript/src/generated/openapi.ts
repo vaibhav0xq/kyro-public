@@ -100,13 +100,16 @@ export interface paths {
          *
          *     Interaction Graph is score-neutral and is not an endorsement. Each
          *     node carries a required, nullable `metrics` object read from Kyro's
-         *     persisted snapshot evidence: transaction count, in/out direction and
-         *     first/last interaction, with a `lowerBound` flag and a per-chain
-         *     `basis` reporting how complete the counts are. Nodes whose snapshots
-         *     predate stats capture return `metrics: null` until the wallet's next
-         *     refresh; Arc evidence is aggregate-only and never yields counts.
-         *     Value and asset details are not exposed; the `capabilities` object
-         *     reports exactly what is supported. The GET is database-only and never
+         *     persisted snapshot evidence: transaction count, in/out direction,
+         *     first/last interaction and per-currency native value (exact
+         *     native-unit decimal strings), with a `lowerBound` flag and a
+         *     per-chain `basis` reporting how complete the counts are. Nodes whose
+         *     snapshots predate stats capture return `metrics: null` until the
+         *     wallet's next refresh; Arc evidence is aggregate-only and never
+         *     yields counts. Native value reflects direct native transfers only
+         *     (token transfers and contract-internal movements are not counted).
+         *     Asset details are not exposed; the `capabilities` object reports
+         *     exactly what is supported. The GET is database-only and never
          *     starts indexing or a provider scan. Coverage status, stale/capped flags
          *     and explanations say when the returned address set is a lower bound.
          *     Results are address-sorted and cursor-paginated by default.
@@ -618,7 +621,7 @@ export interface components {
             /** Format: uri */
             explorerUrl: string | null;
         };
-        /** @description One deduplicated observed counterparty. Saved transaction counts, direction and first/last interaction ride the nullable `metrics` object; no relationship strength is inferred. */
+        /** @description One deduplicated observed counterparty. Saved transaction counts, direction, first/last interaction and native value ride the nullable `metrics` object; no relationship strength is inferred. */
         InteractionGraphNode: {
             walletAddress: string;
             username: string | null;
@@ -628,12 +631,12 @@ export interface components {
             /** @description True only when the separate verified Trust Graph also contains this wallet. */
             verifiedKyroPeer: boolean;
             chains: components["schemas"]["InteractionGraphNodeChain"][];
-            /** @description Saved counts, direction and recency for this counterparty, or null when no countable evidence is captured yet (the snapshot predates stats capture, or the evidence is Arc aggregate-only). */
+            /** @description Saved counts, direction, recency and native value for this counterparty, or null when no countable evidence is captured yet (the snapshot predates stats capture, or the evidence is Arc aggregate-only). */
             metrics: components["schemas"]["InteractionGraphNodeMetrics"] | null;
             /** @description Present only in ranked (sort=activity) responses. Measured nodes carry 1-based contiguous ranks; metrics-null nodes trail all measured nodes with rank null. Observed activity only: never endorsement, trust or a score input. Absent in default enumeration responses. */
             rank?: number | null;
         };
-        /** @description Saved per-counterparty evidence merged across the chains listed on the node. lowerBound means the counts read "at least": a counted chain hit a provider history cap, or some contributing chains have no captured stats. basis reports how many contributing chains were counted, are pending capture, or are aggregate-only (Arc). */
+        /** @description Saved per-counterparty evidence merged across the chains listed on the node. lowerBound means the counts read "at least": a counted chain hit a provider history cap, or some contributing chains have no captured stats. basis reports how many contributing chains were counted, are pending capture, or are aggregate-only (Arc). value lists observed native-currency movement per symbol, present and non-empty whenever metrics is non-null. Chains sharing a native currency pool into one entry (ETH covers Ethereum, Base and Arbitrum; POL and BNB stand alone) and entries follow the canonical chain order. Amounts are exact native-unit decimal strings converted from stored wei with no precision loss. Native value reflects direct native transfers only. Token transfers and contract-internal movements are not counted, and observed value never affects score. */
         InteractionGraphNodeMetrics: {
             transactionCount: {
                 total: number;
@@ -650,6 +653,14 @@ export interface components {
                 pending: number;
                 unavailable: number;
             };
+            value: {
+                /** @description Native currency symbol (ETH, POL or BNB today). */
+                symbol: string;
+                /** @description Exact native units received from this counterparty, as a decimal string. */
+                in: string;
+                /** @description Exact native units sent to this counterparty, as a decimal string. */
+                out: string;
+            }[];
         };
         InteractionGraphSummary: {
             totalCounterparties: number;
@@ -692,7 +703,7 @@ export interface components {
             nextCursor: string | null;
             hasMore: boolean;
         };
-        /** @description Availability contract. Per-counterparty transaction count, direction and first/last interaction are supported, read from persisted snapshot stats. Value and asset details remain explicitly false until their own release. */
+        /** @description Availability contract. Per-counterparty transaction count, direction, first/last interaction and native value are supported, read from persisted snapshot stats (value as exact native-unit decimal strings). Asset details remain explicitly false until their own release. */
         InteractionGraphCapabilities: {
             /** @enum {boolean} */
             perCounterpartyTransactionCount: true;
@@ -703,7 +714,7 @@ export interface components {
             /** @enum {boolean} */
             lastInteractionAt: true;
             /** @enum {boolean} */
-            value: false;
+            value: true;
             /** @enum {boolean} */
             assetDetails: false;
         };

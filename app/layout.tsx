@@ -36,9 +36,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(ARC_PUBLIC_APP_URL),
   title: "Kyro",
   description: metadataDescription,
-  alternates: {
-    canonical: "/"
-  },
+  /* No root canonical: Next inherits alternates into every route, so a "/"
+     here made /check, /pricing and /developers declare the homepage as their
+     canonical URL. Each indexable page sets its own canonical instead. */
   icons: {
     icon: [
       { url: brandIcon32, sizes: "32x32", type: "image/png" },

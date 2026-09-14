@@ -8,6 +8,7 @@ import { shortenAddress } from "@/lib/wallet";
 
 type Evidence = {
   txHash: string;
+  chainId?: string | null;
   type: string;
   txValue: number;
   occurredAt: string | null;
@@ -262,7 +263,7 @@ export function RelationshipDrawer({
                     <p className="font-mono text-[0.65rem] font-bold uppercase tracking-[0.12em] text-mutedc">{item.direction} · {dateLabel(item.occurredAt)}</p>
                   </div>
                   <p className="mt-1.5 break-all font-mono text-[0.7rem] text-mutedc">{item.txHash}</p>
-                  <TxLink txHash={item.txHash} className="mt-2" />
+                  <TxLink txHash={item.txHash} chainId={item.chainId} className="mt-2" />
                 </div>
               ))}
             </div>

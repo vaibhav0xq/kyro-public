@@ -15,6 +15,16 @@ const nextConfig = {
         destination: "https://docs.thekyro.co",
         permanent: false,
       },
+      {
+        source: "/terms",
+        destination: "https://docs.thekyro.co/terms",
+        permanent: false,
+      },
+      {
+        source: "/privacy",
+        destination: "https://docs.thekyro.co/privacy",
+        permanent: false,
+      },
     ];
   },
   /* Proxy API calls to the hosted service so the surface works out of the

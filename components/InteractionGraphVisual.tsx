@@ -804,7 +804,48 @@ function monthYear(value: string | null): string | null {
   return Number.isFinite(parsed) ? MONTH_YEAR_FORMAT.format(parsed) : null;
 }
 
-function metricsReadout(node: InteractionGraphNode): { text: string; measured: boolean } {
+/* C1b-s3 native value display. The API string is lossless; display
+   rounding follows the site balance policy (en-US, max 6 decimals below
+   1, max 3 at or above). Nonzero dust that would round to zero renders
+   the floor marker instead — display rounding must never fabricate a
+   zero. The honesty sentence below is the standing disclosure for the
+   value segment (copy block + segment title, gate-locked). */
+const NATIVE_VALUE_HONESTY = "Native value reflects direct native transfers only: token transfers and contract-internal movements are not counted.";
+const NATIVE_DUST_FLOOR = "<0.000001";
+
+function displayNativeAmount(value: string): string {
+  /* Exact-string rounding (site balance policy: en-US grouping, max 6
+     decimals under 1, max 3 at or above 1). The exact decimal string
+     never passes through floating point — IEEE-754 would corrupt
+     amounts beyond ~15 significant digits even though the API is exact. */
+  if (value === "0") return "0";
+  const [wholeRaw, fractionRaw = ""] = value.split(".");
+  const isSubOne = wholeRaw === "0";
+  if (isSubOne && fractionRaw.slice(0, 6) === "000000") return NATIVE_DUST_FLOOR;
+  const places = isSubOne ? 6 : 3;
+  let whole = wholeRaw;
+  let fraction = fractionRaw.slice(0, places);
+  if (fractionRaw.length > places && fractionRaw.charCodeAt(places) >= 53) {
+    /* round half up at the display boundary via a digit-string carry */
+    const scaled = (BigInt(whole + fraction.padEnd(places, "0")) + BigInt(1)).toString().padStart(places + 1, "0");
+    whole = scaled.slice(0, -places);
+    fraction = scaled.slice(-places);
+  }
+  fraction = fraction.replace(/0+$/, "");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return fraction ? `${grouped}.${fraction}` : grouped;
+}
+
+/* One readout segment per native currency; a node whose ENTIRE counted
+   evidence moved zero native value renders the single explicit segment
+   "0 native value" — true zero is a measurement, never an absence. */
+function nativeValueParts(value: Array<{ symbol: string; in: string; out: string }>): string[] {
+  if (value.length === 0) return []; // presence law makes this unreachable; never fabricate a zero
+  if (value.every((entry) => entry.in === "0" && entry.out === "0")) return ["0 native value"];
+  return value.map((entry) => `${displayNativeAmount(entry.in)} ${entry.symbol} in / ${displayNativeAmount(entry.out)} ${entry.symbol} out`);
+}
+
+function metricsReadout(node: InteractionGraphNode): { text: string; measured: boolean; title: string | null } {
   const metrics = node.metrics;
   if (metrics) {
     const prefix = metrics.lowerBound ? "≥ " : "";
@@ -816,14 +857,19 @@ function metricsReadout(node: InteractionGraphNode): { text: string; measured: b
     const last = monthYear(metrics.lastInteractionAt);
     if (first) parts.push(`first ${first}`);
     if (last) parts.push(`last ${last}`);
+    /* C1b-s3 segment order law: native value renders after recency and
+       BEFORE the partial-evidence tail — the honesty tail always closes
+       the line. Ledger cards never gain a value segment (approved scope). */
+    const valueParts = nativeValueParts(metrics.value);
+    for (const segment of valueParts) parts.push(segment);
     if (metrics.lowerBound) parts.push("partial evidence");
-    return { text: parts.join(" · "), measured: true };
+    return { text: parts.join(" · "), measured: true, title: valueParts.length > 0 ? NATIVE_VALUE_HONESTY : null };
   }
   /* Null metrics split honestly: an EVM chain can still capture counts on
      the wallet's next refresh; Arc evidence is aggregate-only forever. */
   return nullMetricsState(node) === "pending"
-    ? { text: "Metrics pending re-index — counts appear after this wallet's next refresh", measured: false }
-    : { text: "Not tracked for Arc activity — Arc evidence is aggregate-only", measured: false };
+    ? { text: "Metrics pending re-index: counts appear after this wallet's next refresh", measured: false, title: null }
+    : { text: "Not tracked for Arc activity: Arc evidence is aggregate-only", measured: false, title: null };
 }
 
 /* C1b-s2: the ledger reuses the readout's exact tri-state law through this
@@ -925,7 +971,7 @@ function SelectedCounterpartyDetail({
         </span>
       </p>
       <p className="flex min-w-0 items-baseline overflow-hidden font-mono text-[0.56rem] uppercase tracking-[0.08em]" data-testid="interaction-node-metrics">
-        <span className={`min-w-0 truncate ${metrics.measured ? "text-[#d6ccaa]" : "text-[#8b9083]"}`}>{metrics.text}</span>
+        <span title={metrics.title ?? undefined} className={`min-w-0 truncate ${metrics.measured ? "text-[#d6ccaa]" : "text-[#8b9083]"}`}>{metrics.text}</span>
       </p>
       <div className={`${styles.readoutActions} flex items-center gap-1.5`}>
         {node.registered && node.profileUrl ? (
@@ -1658,7 +1704,7 @@ export function InteractionGraphVisual({ graph, rootLabel, peerEdges = null, cla
             auraId={`${visualId}-aura`}
             rootRef={(element) => { rootGroups.current.desktop = element; }}
           />
-          {!nodes.length ? <text x={CENTER_X} y={layout.centerY + 112} textAnchor="middle" className="font-sans text-[15px]" fill="#9aa093">{graph.coverage?.status === "complete" ? "No observed counterparties in the saved snapshot" : graph.coverage?.status === "partial" ? "No counterparties saved so far — coverage is partial" : "This wallet has not been indexed as a center wallet yet"}</text> : null}
+          {!nodes.length ? <text x={CENTER_X} y={layout.centerY + 112} textAnchor="middle" className="font-sans text-[15px]" fill="#9aa093">{graph.coverage?.status === "complete" ? "No observed counterparties in the saved snapshot" : graph.coverage?.status === "partial" ? "No counterparties saved so far (coverage is partial)" : "This wallet has not been indexed as a center wallet yet"}</text> : null}
         </svg>
         </div>
 
@@ -1699,7 +1745,7 @@ export function InteractionGraphVisual({ graph, rootLabel, peerEdges = null, cla
         ) : (
           <div id={detailId} className={`${styles.stageHint} ${styles.controlPanel}`} aria-live="polite">
             <span className="font-mono uppercase tracking-[0.08em]">Network stage</span>
-            <span>Hover, focus, or select a node to inspect the saved observation.</span>
+            <span>Hover, focus or select a node to inspect the saved observation.</span>
           </div>
         )}
       </div>
@@ -1715,9 +1761,10 @@ export function InteractionGraphVisual({ graph, rootLabel, peerEdges = null, cla
           </span>
         </summary>
         <div className="mt-2 max-w-3xl space-y-1 text-xs leading-5 text-quiet">
-          <p>Every connection is equal and undirected. It means only “observed as a counterparty” in saved evidence—not a trust endorsement—and it does not affect score.</p>
-          <p>Bone-colored links between two counterparties mark transaction-verified peer relationships from the trust graph—evidence that those two wallets transacted with each other, never a strength or endorsement.</p>
-          <p>The map does not represent transaction count, direction, recency, value, assets, reputation, or edge strength.</p>
+          <p>Every connection is equal and undirected. It means only “observed as a counterparty” in saved evidence (not a trust endorsement) and it does not affect score.</p>
+          <p>Bone-colored links between two counterparties mark transaction-verified peer relationships from the trust graph: evidence that those two wallets transacted with each other, never a strength or endorsement.</p>
+          <p>The map does not represent transaction count, direction, recency, value, assets, reputation or edge strength.</p>
+          <p>{NATIVE_VALUE_HONESTY}</p>
         </div>
       </details>
     </section>
@@ -1783,7 +1830,7 @@ export function InteractionGraphLedger({ nodes: rawNodes, className = "" }: Inte
       </div>
       {order === "activity" ? (
         <p className="mt-2 px-1 font-mono text-[0.58rem] uppercase tracking-[0.09em] text-mutedc" data-testid="interaction-ledger-ranked-caption">
-          Ranked by observed activity — observation only, never endorsement or trust.
+          Ranked by observed activity: observation only, never endorsement or trust.
         </p>
       ) : null}
       <ul className="mt-2 grid gap-2 sm:grid-cols-2" aria-label="Observed counterparties">
