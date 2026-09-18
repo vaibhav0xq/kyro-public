@@ -132,6 +132,10 @@ The SDK and the docs site are separate packages with their own commands, documen
 
 [Privacy](./PRIVACY.md) · [Terms](./TERMS.md) · [Security policy](./SECURITY.md) · [Contributing](./CONTRIBUTING.md)
 
+## Author
+
+Kyro is built by [Vaibhav Gangani](https://vaibhav0xq.com).
+
 ## License
 
 Code and documentation in this repository are released under the [MIT License](./LICENSE). The Kyro name, the Kyro logo and the brand assets under `public/brand/` are not covered by the MIT grant and remain all rights reserved. Use of the hosted service and its API is governed by the [Terms](./TERMS.md).
