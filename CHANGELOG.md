@@ -2,6 +2,15 @@
 
 Notable changes to the public Kyro repository. The hosted service ships continuously; this file tracks what is published here.
 
+## v1.2.0 - 2026-09-20
+
+Sync of the public surface with the hosted service after the Arc mainnet switch.
+
+- Arc mainnet is the primary network since 16 September 2026. Copy on the developer page, the pricing page and the integration card now says beta instead of testnet beta and names Arc mainnet as the live network.
+- Docs site: the changelog gains a September entry, data coverage documents the `Arc` and `Arc Testnet` rows, the decision API example shows both rows and the authentication page follows the same wording.
+- README: the Arc network status section states the mainnet switch, the testnet rows kept as labeled history and the mainnet attestation verification.
+- No dependency changes.
+
 ## v1.1.0 - 2026-09-14
 
 Sync of the public surface with the hosted service as it stands before the Arc mainnet launch.

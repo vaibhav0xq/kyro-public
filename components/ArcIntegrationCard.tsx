@@ -1,7 +1,7 @@
 const bullets = [
   "EVM-compatible wallet identity",
   "USDC-native financial activity",
-  "Ready for Arc testnet transaction history",
+  "Arc mainnet transaction history, testnet kept as labeled history",
   "Designed for stablecoin payments, lending and reputation checks"
 ];
 

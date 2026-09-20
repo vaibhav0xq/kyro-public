@@ -168,7 +168,7 @@ export default function PricingPage() {
             </p>
             <span className="chip amber">
               <span className="dot" />
-              Testnet beta
+              Beta
             </span>
           </div>
           <h1 className="mt-8 max-w-4xl font-heading text-5xl font-semibold tracking-tight text-ink sm:text-6xl">
@@ -200,7 +200,7 @@ export default function PricingPage() {
             name="Developer"
             chip="By review"
             price="$0"
-            priceNote="Free during testnet"
+            priceNote="Free during beta"
             description="For builders testing the API. Access is granted by application and manual review. Keys are issued per organization and share one plan budget."
             cta={
               <a href={accessMailto("[Access request] Developer")} className={`${CTA_ON_DARK} w-full`}>
@@ -247,7 +247,7 @@ export default function PricingPage() {
             <p className="mt-2 text-sm leading-6 text-mutedc">
               Become our partner today and get custom rate limits, batch sizes and support built
               around your integration. A limited number of design partner slots are open during
-              testnet for exchanges, OTC desks and payment applications building on Arc.
+              the beta for exchanges, OTC desks and payment applications building on Arc.
             </p>
           </div>
           <a href={accessMailto("[Access request] Partner")} className={`${CTA_PRIMARY} shrink-0 md:w-auto`}>

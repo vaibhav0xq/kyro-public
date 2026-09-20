@@ -82,9 +82,7 @@ The TypeScript SDK is also developed in the open at [kyro-devkit](https://github
 
 ## Arc network status
 
-Kyro reads Arc through a small client-safe registry, [`lib/arc-chains.ts`](./lib/arc-chains.ts), which knows both Arc Testnet and Arc mainnet. Today the primary network is Arc Testnet and the mainnet path is dormant. Activation is an environment change on the hosted service, not a code change: setting any mainnet variable makes mainnet primary. A partially configured mainnet fails closed instead of falling back to testnet. Evidence stays tagged by chain, so testnet rows never count as mainnet evidence after the switch.
-
-The code is mainnet ready. The live checks against Arc mainnet happen at the mainnet launch. This README will state the network status once they have passed.
+Arc mainnet (chain id 5042) has been Kyro's primary network since 16 September 2026. Kyro reads Arc through a small client-safe registry, [`lib/arc-chains.ts`](./lib/arc-chains.ts), which knows both networks; the switch was an environment change on the hosted service, not a code change. Evidence stays tagged by chain: coverage rows named `Arc` are mainnet, rows named `Arc Testnet` remain visible as labeled history and never count as mainnet evidence. Payment attestations are verified against Arc mainnet since 20 September 2026.
 
 ## Run the app locally
 

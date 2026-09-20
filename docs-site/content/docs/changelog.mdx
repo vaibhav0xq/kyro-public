@@ -18,6 +18,14 @@ Every decision response carries `version`, `scoreModelVersion` and `decisionMode
 
 Additive changes (new fields, new codes) can land in v1 without notice. Breaking changes go to v2. Reason and warning code lists can grow; treat unknown codes as informational rather than failing.
 
+## 2026-09
+
+- Arc mainnet is the primary Arc network Kyro reads, since 16 September 2026 (chain id 5042, after Arc's mainnet launch). Coverage rows for mainnet are named `Arc`; rows named `Arc Testnet` stay visible as history and no longer count as Arc evidence, so the Arc side of every score restarts from zero and re-bases on the wallet's next refresh. Explorer links for Arc point at explorer.arc.io. Model versions are unchanged: envelope `v1`, `identity_score_v1`, `decision_v0.4.1`. Details in [Data coverage](/data-coverage).
+- Access and pricing after the switch are unchanged: the Developer plan stays free during the beta, keys are granted by review and nothing is charged through the console.
+- Public devkit: [kyro-devkit](https://github.com/vaibhav0xq/kyro-devkit) has been public since 6 September 2026 with the SDK source, the OpenAPI snapshot, curl, Python and TypeScript examples, an API one-pager, an architecture board and the agent-gate demo. The demo made its first live USDC transfer through the gate on Arc Testnet on 9 September and has written decision receipts inside the run since 12 September.
+- Developer console: the business portal became the Kyro Console on 6 September; on 10 September the console became the header's primary action and pricing moved out of the top navigation to a footer link, Plans and limits.
+- Arc Testnet v0.8.0 hardfork on 3 September: passed with the indexing pipeline unchanged; post-fork checks passed.
+
 ## 2026-08
 
 - Interaction Graph nodes now carry per-currency native value: every measured node's `metrics` includes a required non-empty `value` array of exact native-unit decimal strings, in and out per symbol, with ETH pooled across Ethereum, Base and Arbitrum while POL and BNB stand alone. Only direct native transfers count (token transfers and contract-internal movements do not). Value follows the same `lowerBound` and `basis` honesty as counts, Arc evidence contributes nothing and `capabilities.value` now reads `true`. Additive in v1 and score-neutral.

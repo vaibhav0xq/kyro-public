@@ -18,6 +18,12 @@ Coverage notes surface as **warnings**, which are advisory: they never add reaso
 
 Chain coverage scoring does not require activity on every supported chain. Wallets earn coverage points only where real indexed activity exists and inactivity on a chain is never a penalty. Adding more supported chains in the future does not lower existing scores.
 
+## Arc mainnet and Arc Testnet rows
+
+Since 16 September 2026 Arc mainnet (chain id 5042) is the primary Arc network Kyro reads. In `coverage.chains` the mainnet row is named `Arc`. Wallets indexed before that date may also carry a row named `Arc Testnet`: it stays visible as history and does not count as Arc evidence. Testnet transactions, counterparties, wallet age and attestations no longer feed the Arc activity component or the trust graph math. A score computed from testnet evidence is never served as a mainnet score.
+
+Arc evidence therefore restarts at zero for every wallet. A wallet with a long testnet record and no mainnet activity yet reads `Arc: no_activity`, which is thin evidence, not negative evidence. Scores re-base on the wallet's first refresh after the switch. Explorer links for `Arc` rows point at explorer.arc.io; `Arc Testnet` rows keep their testnet explorer links.
+
 ## Unknown wallets and no_score
 
 Kyro reports nothing instead of guessing. A valid wallet without a committed snapshot still answers HTTP 200 everywhere: the score read returns a conservative baseline payload, the single decision read returns a conservative baseline verdict with freshness `indexing_required` and batch rows report `no_score` instead of a fabricated verdict.

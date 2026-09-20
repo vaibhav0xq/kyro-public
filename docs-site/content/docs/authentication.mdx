@@ -13,12 +13,12 @@ The header is only validated when present. A malformed, unknown or revoked key i
 
 ## Keys during beta
 
-API keys are granted by review during the testnet beta:
+API keys are granted by review during the beta:
 
 - Request access by email at [arcidentity.build@gmail.com](mailto:arcidentity.build@gmail.com?subject=%5BAccess%20request%5D%20Developer) with your project, expected volume and use case. The [pricing page](https://www.thekyro.co/pricing) has the same request buttons per plan.
 - Approved accounts manage keys in the Kyro Console. Keys are issued per organization, share the organization's plan budget and are capped by plan (Developer up to 2 active keys, Plus 5, Pro 8, Partner 12 by default).
 - Keys are shown once at creation and stored only as a SHA-256 hash. They can be rotated, paused or revoked at any time; a revoked key answers `401 INVALID_KEY`.
-- The Developer plan is free during testnet. Plus and Pro are activated by the Kyro team on request; nothing is charged through the console.
+- The Developer plan is free during the beta. Plus and Pro are activated by the Kyro team on request; nothing is charged through the console.
 
 Keys are server-side secrets. A key shipped to a browser is handed to every visitor; keep it in your backend and call Kyro from there.
 

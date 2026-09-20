@@ -8,7 +8,7 @@ import { ARC_SCORE_MODEL_VERSION } from "@/lib/score-contract";
 
 /* Public developer landing page. Anonymous-first: the quickstart needs no
    account, no key and no wallet. Key issuance is by review during the
-   testnet beta, so the access section points at email, the one request path
+   beta, so the access section points at email, the one request path
    that is actually open today. There is no wallet-gated tooling on this page
    anymore; signed-in key management lives on the portal host. */
 
@@ -280,7 +280,7 @@ export default function DevelopersPage() {
                   {[
                     ["One envelope", "{ ok, version, data } on success, { ok, version, error } on failure. On every operation."],
                     ["Anonymous by default", `Nine public operations work without a key at ${ANONYMOUS_LIMITS.unitsPerMinute} units per minute per IP. A key raises the rate budget and unlocks the one keyed operation, the interaction-graph refresh.`],
-                    ["Advisory, non-custodial", "Kyro reads public chain data and returns a verdict. It never holds keys or funds and never moves anything. Live on Arc testnet today."],
+                    ["Advisory, non-custodial", "Kyro reads public chain data and returns a verdict. It never holds keys or funds and never moves anything. Live on Arc mainnet."],
                     ["Conservative on missing evidence", "Unknown wallets get a baseline verdict. Batch rows report no_score instead of a guessed verdict."]
                   ].map(([title, body]) => (
                     <tr key={title}>
@@ -389,7 +389,7 @@ export default function DevelopersPage() {
             </p>
           </DocSection>
 
-          <DocSection id="access" num="05" label="Access" title="Keys and limits" tag="Testnet beta">
+          <DocSection id="access" num="05" label="Access" title="Keys and limits" tag="Beta">
             <p className="max-w-[75ch]">
               You do not need a key to build. The anonymous budget is {ANONYMOUS_LIMITS.unitsPerMinute} units per minute per
               IP address, {ANONYMOUS_LIMITS.batchMaxRows} unique rows per batch and {ANONYMOUS_LIMITS.intakeStartsPerDay} new
@@ -397,11 +397,11 @@ export default function DevelopersPage() {
               <span className="font-mono text-[0.85rem] font-bold text-ink">Retry-After</span>.
             </p>
             <p className="mt-4 max-w-[75ch]">
-              API keys raise that budget to a plan and unlock the interaction-graph refresh. During the testnet beta keys are
+              API keys raise that budget to a plan and unlock the interaction-graph refresh. During the beta keys are
               granted by review: send your project, expected volume and use case and the Kyro team replies with next steps.
               Approved accounts manage their keys per organization in the{" "}
               <a href={ARC_CONSOLE_URL} className={docsLinkCls}>Kyro Console</a>, where every key shares the
-              organization&apos;s plan budget. The Developer plan is free during testnet; Plus and Pro are activated by the
+              organization&apos;s plan budget. The Developer plan is free during the beta; Plus and Pro are activated by the
               Kyro team on request.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
