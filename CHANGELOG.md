@@ -2,6 +2,15 @@
 
 Notable changes to the public Kyro repository. The hosted service ships continuously; this file tracks what is published here.
 
+## v1.3.0 - 2026-12-02
+
+Sync of the public surface after self-serve paid plans launched in the hosted service.
+
+- Pricing page: Plus is $5 and Pro is $20 per 30 days, prepaid in USDC on Arc from the Kyro Console, with 3 days of grace and no automatic renewal. Plan cards link to the console instead of request emails, and the page lists Kyro's only payment address so a payer can cross-check what their wallet shows. Plan limits are unchanged.
+- Developer page and docs authentication page: paid plan wording follows the same change. The docs changelog gains a December entry.
+- The payment flow itself (checkout, on-chain verification and billing records) runs only in the hosted service and is not mirrored here.
+- Dependencies: Next.js 15.5.29 and sharp 0.35.6 for the app, Next.js 16.4.6 for the docs site, lockfile refreshes for the SDK. `npm audit` reports no known vulnerabilities in the app and docs site.
+
 ## v1.2.0 - 2026-09-20
 
 Sync of the public surface with the hosted service after the Arc mainnet switch.

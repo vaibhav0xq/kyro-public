@@ -15,10 +15,10 @@ The header is only validated when present. A malformed, unknown or revoked key i
 
 API keys are granted by review during the beta:
 
-- Request access by email at [arcidentity.build@gmail.com](mailto:arcidentity.build@gmail.com?subject=%5BAccess%20request%5D%20Developer) with your project, expected volume and use case. The [pricing page](https://www.thekyro.co/pricing) has the same request buttons per plan.
+- Request access by email at [arcidentity.build@gmail.com](mailto:arcidentity.build@gmail.com?subject=%5BAccess%20request%5D%20Developer) with your project, expected volume and use case. The [pricing page](https://www.thekyro.co/pricing) lists every plan and its limits.
 - Approved accounts manage keys in the Kyro Console. Keys are issued per organization, share the organization's plan budget and are capped by plan (Developer up to 2 active keys, Plus 5, Pro 8, Partner 12 by default).
 - Keys are shown once at creation and stored only as a SHA-256 hash. They can be rotated, paused or revoked at any time; a revoked key answers `401 INVALID_KEY`.
-- The Developer plan is free during the beta. Plus and Pro are activated by the Kyro team on request; nothing is charged through the console.
+- The Developer plan is free during the beta. Plus ($5) and Pro ($20) are prepaid for 30 days in USDC on Arc from the Kyro Console, with 3 days of grace and no automatic renewal. Paying is one plain USDC transfer: Kyro never asks for token approvals, permits or signatures that move funds.
 
 Keys are server-side secrets. A key shipped to a browser is handed to every visitor; keep it in your backend and call Kyro from there.
 

@@ -14,7 +14,9 @@
      partially configured mainnet must never silently fall back to testnet).
    - While no mainnet variable is set, the primary network is testnet and
      every helper resolves exactly as the code did before this module
-     existed — the dual-chain refactor is dormant.
+     existed. The hosted service has run with all three mainnet variables
+     set since 16 September 2026, so Arc mainnet is the primary network
+     in production.
 
    Next.js inlines NEXT_PUBLIC_* only for full static member expressions, so
    each variable is read as a literal `process.env.NAME` and never through a
