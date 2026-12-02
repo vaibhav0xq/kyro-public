@@ -401,8 +401,8 @@ export default function DevelopersPage() {
               granted by review: send your project, expected volume and use case and the Kyro team replies with next steps.
               Approved accounts manage their keys per organization in the{" "}
               <a href={ARC_CONSOLE_URL} className={docsLinkCls}>Kyro Console</a>, where every key shares the
-              organization&apos;s plan budget. The Developer plan is free during the beta; Plus and Pro are activated by the
-              Kyro team on request.
+              organization&apos;s plan budget. The Developer plan is free during the beta; Plus and Pro are prepaid in USDC on
+              Arc from the console.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <a href={accessMailto} className="border-2 border-ink bg-ink px-4 py-2.5 text-sm font-bold text-bone transition hover:bg-[#3a3e3a]">

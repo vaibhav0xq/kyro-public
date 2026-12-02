@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArcShell } from "@/components/ArcShell";
-import { ARC_SUPPORT_EMAIL } from "@/lib/links";
+import { ARC_CONSOLE_URL, ARC_SUPPORT_EMAIL } from "@/lib/links";
 import {
   ANONYMOUS_LIMITS,
   DEVELOPER_LIMITS,
@@ -24,7 +24,7 @@ import {
 export const metadata: Metadata = {
   title: "Kyro Plans and Pricing",
   description:
-    "Kyro API plans: Free, Developer, Plus, Pro and Partner. Plus and Pro are available on request; activation is managed by the Kyro team.",
+    "Kyro API plans: Free, Developer, Plus, Pro and Partner. Plus and Pro are prepaid in USDC on Arc from the Kyro Console.",
   alternates: { canonical: "/pricing" }
 };
 
@@ -44,8 +44,8 @@ const LIMITS: PlanLimits[] = [
 const PLAN_HEADS: { name: string; availability: string }[] = [
   { name: "Free", availability: "Everyone" },
   { name: "Developer", availability: "By review" },
-  { name: "Plus", availability: "$49 monthly" },
-  { name: "Pro", availability: "$149 monthly" },
+  { name: "Plus", availability: "$5 per 30 days" },
+  { name: "Pro", availability: "$20 per 30 days" },
   { name: "Partner", availability: "By contract" }
 ];
 
@@ -155,6 +155,9 @@ function PlanCard({
 }
 
 export default function PricingPage() {
+  /* Published so a payer can cross-check the address their wallet shows.
+     The hosted page reads it from server configuration; it is the same address. */
+  const treasuryAddress: string | null = "0xEa6E51a0d6420B747BB313af39dCdFAB06e2620D";
   return (
     <ArcShell variant="marketing">
       {/* The marketing shell supplies no content column, so the page carries
@@ -178,8 +181,8 @@ export default function PricingPage() {
             Five plans, from public wallet checks to contract partnerships.
           </p>
           <p className="mt-6 max-w-3xl border-l-2 border-gold bg-bone px-4 py-3 text-sm leading-6 text-ink">
-            Plus and Pro are available on request. Contact the Kyro team to activate a paid
-            plan for your organization. Partner access is arranged by contract.
+            Plus and Pro are prepaid in USDC on Arc from the Kyro Console and turn on as soon as
+            the payment confirms. Partner access is arranged by contract.
           </p>
         </header>
 
@@ -211,25 +214,25 @@ export default function PricingPage() {
           />
           <PlanCard
             name="Plus"
-            chip="By request"
-            price="$49"
-            priceNote="USD / month"
-            description="The first paid tier, built for independent builders and small teams shipping on Arc. Activated by the Kyro team on request."
+            chip="Pay with USDC"
+            price="$5"
+            priceNote="USDC / 30 days"
+            description="The first paid tier, built for independent builders and small teams shipping on Arc. Paid in USDC from the Kyro Console."
             cta={
-              <a href={accessMailto("[Plan request] Plus")} className={`${CTA_SECONDARY} w-full`}>
-                Request Plus access
+              <a href={`${ARC_CONSOLE_URL}/plans`} className={`${CTA_SECONDARY} w-full`}>
+                Get Plus
               </a>
             }
           />
           <PlanCard
             name="Pro"
-            chip="By request"
-            price="$149"
-            priceNote="USD / month"
-            description="For production teams that need more headroom and priority support. Activated by the Kyro team on request."
+            chip="Pay with USDC"
+            price="$20"
+            priceNote="USDC / 30 days"
+            description="For production teams that need more headroom and priority support. Paid in USDC from the Kyro Console."
             cta={
-              <a href={accessMailto("[Plan request] Pro")} className={`${CTA_SECONDARY} w-full`}>
-                Request Pro access
+              <a href={`${ARC_CONSOLE_URL}/plans`} className={`${CTA_SECONDARY} w-full`}>
+                Get Pro
               </a>
             }
           />
@@ -314,10 +317,18 @@ export default function PricingPage() {
           <p className="mt-5 max-w-3xl text-xs leading-5 text-quiet">
             Free calls need no key and share one budget per IP address. API keys unlock with a
             granted plan and all keys share the organization&apos;s budget. Every request path
-            on this page is email: the Kyro team reviews Developer applications and activates
-            Plus and Pro by hand. Partner figures are contract defaults and can be customized.
-            Partner access is arranged by contract.
+            Developer applications are reviewed by the Kyro team. Plus and Pro are prepaid for 30
+            days in USDC on Arc, with no automatic renewal and 3 days of grace after the paid
+            period. Partner figures are contract defaults and can be customized. Partner access
+            is arranged by contract.
           </p>
+          {treasuryAddress ? (
+            <p className="mt-3 max-w-3xl text-xs leading-5 text-quiet">
+              Kyro&apos;s only payment address is{" "}
+              <span className="break-all font-mono text-ink">{treasuryAddress}</span>. Kyro never
+              asks for token approvals, permits or signatures that move funds.
+            </p>
+          ) : null}
         </section>
 
         <div className="mt-14 flex flex-wrap items-baseline justify-between gap-3 border-t-2 border-ink pt-4">

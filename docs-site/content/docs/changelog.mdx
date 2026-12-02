@@ -18,6 +18,11 @@ Every decision response carries `version`, `scoreModelVersion` and `decisionMode
 
 Additive changes (new fields, new codes) can land in v1 without notice. Breaking changes go to v2. Reason and warning code lists can grow; treat unknown codes as informational rather than failing.
 
+## 2026-12
+
+- Self-serve Plus and Pro: owners and admins of an organization can pay for Plus ($5) or Pro ($20) in USDC on Arc from the Kyro Console. A payment covers 30 days, the plan turns on as soon as the transfer is confirmed on chain and there is no automatic renewal; access continues for 3 days of grace after the paid period. Paying early adds 30 days and switching plans converts unused paid time into days on the new plan. Each payment is one plain USDC transfer: Kyro never asks for token approvals, permits or signatures that move funds. Plan limits and model versions are unchanged.
+- Plus and Pro have their own agreement, signed in the console before paying. The Developer terms are unchanged apart from the listed prices.
+
 ## 2026-09
 
 - Arc mainnet is the primary Arc network Kyro reads, since 16 September 2026 (chain id 5042, after Arc's mainnet launch). Coverage rows for mainnet are named `Arc`; rows named `Arc Testnet` stay visible as history and no longer count as Arc evidence, so the Arc side of every score restarts from zero and re-bases on the wallet's next refresh. Explorer links for Arc point at explorer.arc.io. Model versions are unchanged: envelope `v1`, `identity_score_v1`, `decision_v0.4.1`. Details in [Data coverage](/data-coverage).
