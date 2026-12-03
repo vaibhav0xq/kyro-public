@@ -6,7 +6,7 @@ Kyro handles public blockchain data and signature based wallet verification. It 
 
 Please report vulnerabilities privately. Do not open a public issue for anything exploitable.
 
-- Email: [arcidentity.build@gmail.com](mailto:arcidentity.build@gmail.com)
+- Email: [support@thekyro.co](mailto:support@thekyro.co)
 - Subject line: `SECURITY: <short summary>`
 
 Include what you found, where it lives, steps to reproduce and the impact you believe it has. A proof of concept helps but is not required.

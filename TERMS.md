@@ -48,4 +48,4 @@ We may update these terms or change the service as it evolves. Continued use aft
 
 ## Contact
 
-Questions about these terms: [arcidentity.build@gmail.com](mailto:arcidentity.build@gmail.com)
+Questions about these terms: [support@thekyro.co](mailto:support@thekyro.co)
